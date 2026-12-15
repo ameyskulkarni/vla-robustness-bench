@@ -1,0 +1,682 @@
+# VLA Implementation Plan: Phases for Claude Code
+
+Dec 14, 2026 · @Cooldude
+
+This plan builds the first version of the camera-robustness project in eight phases, from an empty machine to a published GitHub repo. Hand it to Claude Code and say "teach me how to implement Phase X".
+
+## Instructions for Claude Code
+
+You are teaching, not just building. The learner is new to robot learning, wants to understand every design decision, and wants hands-on experience. You write most of the code; they must understand every file and run every command themselves.
+
+**When asked "teach me how to implement Phase X":**
+
+1. **Check the starting point.** Confirm the previous phase's checkpoint passes (run its verification commands or ask the learner to). If it doesn't, fix that first.
+2. **Frame the phase in 3–4 sentences:** what we build, why the project needs it, and what "done" looks like.
+3. **Teach the concepts first** listed under the phase, in plain words with a small example, before any code. Keep each to a few minutes.
+4. **One file at a time.** Before writing a file, explain what it is for, its inputs and outputs, and the main design choice. Write it. Then walk through the important lines and ask the learner one question about it before moving on.
+5. **The learner runs every command.** Give the command, explain each flag, and ask them to paste the output. Ask them to predict the result first when it is interesting (a tensor shape, a success rate, a parameter count). Never run long jobs silently on their behalf.
+6. **Verify.** Run the phase's checkpoint commands and tests together. Explain any failure before fixing it.
+7. **Quiz.** Ask 2–3 of the phase's review questions. Let the learner answer first, then correct or deepen. Have them write the answers in their own words in `docs/learning_log.md`.
+8. **Commit.** Have the learner stage, review the diff, and commit with a conventional message (for example `feat(augment): add agentview-only camera augmentation`).
+
+**Rules that hold in every phase:**
+
+- **Don't expand scope.** Build only what the phase lists. Anything else goes in the "Out of scope" list at the end.
+- **Check the installed LeRobot before writing code against it.** LeRobot changes fast; module paths and flags in this plan were checked against `main` on 2026-12-10. Use `grep`, `python -c "import ...; help(...)"` or `lerobot-train --help` and show the learner how you checked.
+- **Verify every step the learner reports.** Don't take pasted output or the learner's reading of it on trust. Read the output critically, and where the machine is reachable, check it independently (for example `nvidia-smi --query-gpu=...`, `python -c "import torch; ..."`, `git rev-parse HEAD`, `conda env list`). If the learner's conclusion or a stated system fact (driver version, CUDA support, GPU memory, installed package, which env is active) is wrong or incomplete, say so plainly, show the evidence, and explain the correct reading. This applies to Claude Code's own earlier statements too: if a check shows one was wrong, correct it openly.
+- **Fixed experimental settings:** `n_action_steps=10` for every evaluation; fp32 weights with bf16 autocast (`--accelerator.mixed_precision=bf16`), never `--policy.dtype=bfloat16` for training; same steps, batch size, seed and evaluation episodes for every run.
+- **Never train on LIBERO-Plus data.** It is the test set.
+- **Keep the clean-code conventions** in the section below. Small modules, type hints, tests for pure logic, no hard-coded paths.
+- **Pace:** stop after each file and each command for the learner's response. If they say "just do it", still give a one-paragraph explanation of what was written.
+
+## Scope and weekend schedule
+
+This is the trimmed first version agreed in the assessment: Runs A and B only, the LIBERO-Spatial suite only, and only the camera-viewpoint category of LIBERO-Plus. The headline result is one table and one plot: success on clean Spatial and on camera-shifted Spatial, for the baseline (Run A) and the augmented model (Run B).
+
+**Assumed hardware:** Linux (LIBERO and MuJoCo need it), one NVIDIA GPU with 24 GB, about 100 GB free disk.
+
+| Phase | What you build | Your time | Machine time | When |
+| --- | --- | --- | --- | --- |
+| 0 | Conda env, PyTorch, LeRobot, repo skeleton, GitHub | 2–3 h | installs | Friday evening |
+| 1 | Smoke test: simulator + public checkpoint, speed numbers | 1 h | 30 min | Friday evening |
+| 2 | LIBERO-Plus env + camera evaluation subset | 2 h | 30 min | Saturday morning |
+| 3 | Diagnose the public checkpoint (clean vs camera) | 30 min | 3–5 h eval | Saturday, in background |
+| 4 | Baseline training, Run A | 1.5 h | 5–8 h train | Start Saturday midday |
+| 5 | Augmentation module + tests, Run B | 3 h | 5–8 h train | Build Saturday afternoon, train Saturday night |
+| 6 | Evaluate A and B, statistics, plots, failure labels | 3 h | 6–10 h eval | Sunday (eval may run into Sunday night) |
+| 7 | README, GIF, release | 2 h | — | Sunday evening |
+
+Machine times are estimates; Phase 1 measures the real numbers, and step counts are set from them. If training or evaluation runs past Sunday, finish them on weekday nights; that is the "extra time for training" allowance and needs no new work from you.
+
+The GPU is shared: Phase 3's evaluation and Run A can overlap only if memory allows. If either runs out of memory, run them one after the other and do Phase 5's coding in the meantime.
+
+## Repo name and structure
+
+**Repo name: `vla-robustness-bench`** (local path `~/projects/vla-robustness-bench`). The name is model-agnostic on purpose: v1 studies SmolVLA under camera shifts, but the same harness can later take other VLAs and other perturbation categories.
+
+External clones (LeRobot, LIBERO-Plus) live next to it in `~/projects/`.
+
+The Python package inside is `vla_robust` (short, importable). The repo is a thin, tested layer on top of LeRobot: LeRobot does the training and evaluation, and your code adds the augmentation, the evaluation subset, the analysis and the reproducible configs. You do not fork LeRobot.
+
+```text
+vla-robustness-bench/
+├── README.md                  # result first, then reproduction steps
+├── pyproject.toml             # package metadata, dependencies, ruff/mypy/pytest settings
+├── environment.yml            # conda spec for the main env (vla)
+├── Makefile                   # short aliases: make lint, make test, make train RUN=a ...
+├── .pre-commit-config.yaml    # ruff + basic hygiene hooks on every commit
+├── .gitignore                 # outputs/, data caches, videos, .env
+├── configs/
+│   ├── runs/run_a_baseline.yaml   # one file per training run
+│   ├── runs/run_b_augment.yaml
+│   ├── data/spatial_episodes.json # generated list of training episodes
+│   └── eval/camera_subset.json    # generated list of LIBERO-Plus task ids
+├── src/vla_robust/
+│   ├── __init__.py
+│   ├── config.py              # typed dataclasses for run configs
+│   ├── data/episodes.py       # pick LIBERO-Spatial episodes from lerobot/libero
+│   ├── augment/camera.py      # geometric + photometric transform
+│   ├── augment/view_dropout.py
+│   ├── augment/wrapper.py     # applies both to the agentview camera only
+│   ├── eval/subsets.py        # camera subset from task_classification.json
+│   ├── analysis/stats.py      # Wilson confidence intervals
+│   ├── analysis/results.py    # eval JSON -> tidy table
+│   └── analysis/plots.py
+├── scripts/                   # thin CLIs; logic lives in src/
+│   ├── check_env.py
+│   ├── make_camera_subset.py
+│   ├── select_episodes.py
+│   ├── preview_augment.py
+│   ├── train.py
+│   ├── eval.sh
+│   ├── summarize.py
+│   ├── plot_results.py
+│   ├── sample_failures.py
+│   └── make_gif.py
+├── tests/                     # fast unit tests, no GPU or simulator needed
+├── results/                   # small committed outputs: CSV tables, figures, failure labels
+├── docs/learning_log.md       # your answers to the review questions
+└── outputs/                   # gitignored: checkpoints, eval videos, logs
+```
+
+You create files only when a phase needs them, so the tree grows phase by phase.
+
+## Clean-code conventions
+
+| Area | Convention | Why it matters |
+| --- | --- | --- |
+| Layout | `src/` layout package; `scripts/` are thin CLIs (parse args, call a function in `src/`, exit) | Logic is importable and testable; scripts stay readable |
+| Module size | One responsibility per module, roughly under 200 lines; functions under \~40 lines | Easy to explain file by file |
+| Typing | Type hints on every public function; `from __future__ import annotations`; tensors documented with shape in the docstring, e.g. `(B, C, H, W) float32 in [0, 1]` | Shape bugs are the most common bug in this project |
+| Config | Each run is one YAML in `configs/runs/`, loaded into a typed dataclass in `config.py`; runs differ only by config, never by edited code | Shows the A/B comparison is controlled |
+| No magic values | No hard-coded paths, seeds or step counts in code; paths come from config or environment variables (`HF_HOME`, `LIBERO_CONFIG_PATH`) | Reproducible on another machine |
+| Formatting and lint | `ruff format` and `ruff check` (rules E, F, I, B, UP, SIM), line length 100; `mypy` on `src/` | Consistent style without arguing about it |
+| Pre-commit | Hooks run ruff, end-of-file fixer, trailing whitespace, check-yaml, and a large-file check (blocks files over 5 MB) | Checkpoints never end up in git |
+| Tests | `pytest` for pure logic: augmentation output shape, dtype and value range; view-dropout rate; Wilson interval against known values; subset selection. No GPU or simulator in tests | Fast tests you can run before every commit |
+| Logging | `logging` module, not `print`, in `src/`; log the config at the start of every run | Every result can be traced to its settings |
+| Determinism | One seed in config, passed to LeRobot and to your own RNGs (`torch.Generator`) | Fair comparison between runs |
+| Docstrings | Google style, one-line summary first; explain why, not what | Reviewers read the why |
+| Git | Conventional commits (`feat:`, `fix:`, `test:`, `docs:`, `chore:`); commit at the end of each file or step; work on `main` is fine for a solo project, but tag releases | A history that reads like the plan |
+| Reproducibility | Pin the LeRobot commit, the LIBERO-Plus commit and the dataset revision in the README | Results are only comparable on the same code and data |
+
+## Phase 0: Environment setup and repo skeleton
+
+**Goal:** a working `vla` conda env with GPU PyTorch, LeRobot (pinned), SmolVLA and LIBERO, plus an empty but well-formed repo pushed to GitHub. About 2–3 hours, mostly installs.
+
+**Concepts to understand first**
+
+- **NVIDIA driver vs CUDA toolkit vs PyTorch's CUDA build.** The driver is system-wide; PyTorch wheels bring their own CUDA runtime. You only need a driver new enough for that runtime. LeRobot's default Linux wheels are CUDA 13 builds and need driver 580.65 or newer; older drivers use the `cu126` index.
+- **Conda env vs pip.** Conda gives an isolated Python 3.12 and non-Python libraries such as `ffmpeg`; pip installs Python packages inside it. Phase 2 needs a second env because LIBERO-Plus replaces the `libero` package.
+- **Editable install (`pip install -e`).** The package points at your source folder, so code changes apply without reinstalling.
+- **Pinning.** LeRobot changes weekly. Record the exact commit you install so results can be reproduced.
+- **Headless rendering.** MuJoCo draws camera images with OpenGL. `MUJOCO_GL=egl` renders on the GPU without a display.
+
+**Commands (learner runs each)**
+
+```bash
+# 1. Check the GPU and driver
+nvidia-smi                      # note the driver version and GPU memory
+
+# 2. System packages (Ubuntu)
+sudo apt update && sudo apt install -y build-essential cmake git git-lfs \
+  libegl1 libgl1 libglib2.0-0 libexpat1 libfontconfig1-dev libmagickwand-dev
+
+# 3. Miniforge (skip if conda is already installed)
+wget "https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-$(uname)-$(uname -m).sh"
+bash Miniforge3-$(uname)-$(uname -m).sh
+
+# 4. Main env
+conda create -y -n vla python=3.12
+conda activate vla
+conda install -y ffmpeg -c conda-forge
+conda env config vars set MUJOCO_GL=egl PYTHONNOUSERSITE=1   # re-activate the env afterwards
+# PYTHONNOUSERSITE=1 hides ~/.local/lib/python3.12/site-packages, so packages installed
+# with `pip install --user` outside conda can't leak into this env
+
+# 5. Only if the driver is older than 580.65: install PyTorch for CUDA 12 first
+pip install --index-url https://download.pytorch.org/whl/cu126 torch torchvision
+# torchcodec: CPU build, version inside LeRobot's cap (check `grep torchcodec pyproject.toml` in the clone).
+# Without the pin, step 6 replaces it with PyPI's build, which links CUDA 13 (libnvrtc.so.13) and fails to import.
+pip install --index-url https://download.pytorch.org/whl/cpu "torchcodec<0.18"
+
+# 6. LeRobot from source, pinned
+cd ~/projects
+git clone https://github.com/huggingface/lerobot.git && cd lerobot
+git rev-parse HEAD              # record this SHA in the README later
+pip install -e ".[smolvla,libero,training]"
+pip list | grep -E "^(torch|torchvision|torchcodec) "   # torch/torchvision must still be +cu126, torchcodec +cpu
+python -c "import torchcodec, torch; print(torchcodec.__version__, torch.__version__)"
+
+# 7. Dev tools and Hugging Face login
+pip install ruff mypy pytest pre-commit
+hf auth login                   # needs a free Hugging Face token
+
+# 8. Quick GPU check
+python -c "import torch; print(torch.__version__, torch.cuda.is_available(), torch.cuda.get_device_name(0))"
+```
+
+**Repo setup.** Create an empty private repo named `vla-robustness-bench` on github.com (no README, so the first push is clean), then:
+
+```bash
+cd ~/projects/vla-robustness-bench     # the folder already exists
+git init -b main
+# ... Claude Code creates the files below, one at a time ...
+pip install -e .
+pre-commit install
+make lint test
+python scripts/check_env.py
+conda env export --from-history > environment.yml
+git add . && git commit -m "chore: project skeleton and environment check"
+git remote add origin git@github.com:<your-username>/vla-robustness-bench.git
+git push -u origin main
+```
+
+**Files to create**
+
+| File | What it does |
+| --- | --- |
+| `pyproject.toml` | Package name `vla_robust`, Python 3.12, `src/` layout, and the ruff, mypy and pytest settings. Lists `lerobot` as a dependency without a version, because it is installed from the pinned clone |
+| `.gitignore` | Ignores `outputs/`, `wandb/`, `trackio/`, `*.mp4`, `*.safetensors`, `.env`, caches |
+| `.pre-commit-config.yaml` | ruff format, ruff check, end-of-file fixer, trailing whitespace, check-yaml, check-added-large-files (5 MB) |
+| `Makefile` | `lint`, `format`, `test`, and later `train`, `eval`, `summarize` targets, so commands are short and documented |
+| `src/vla_robust/__init__.py` | Package marker with `__version__` |
+| `scripts/check_env.py` | Prints Python, torch and CUDA versions, GPU name and memory, LeRobot version and git SHA, `MUJOCO_GL`, and whether `libero` imports. Exits non-zero if anything is missing |
+| `tests/test_package.py` | One test that imports `vla_robust`, so `make test` has something to run from day one |
+| `README.md` | Title, one-line goal, "Status: in progress". Filled in Phase 7 |
+| `docs/learning_log.md` | Empty headings per phase for your notes and review answers |
+| `environment.yml` | Generated by `conda env export --from-history`, then edited to add the pip lines |
+
+**Checkpoint**
+
+- `python scripts/check_env.py` shows CUDA available, the GPU with about 24 GB, and `libero` importable.
+- `make lint test` passes, and `git commit` triggers the pre-commit hooks.
+- The repo is on GitHub with one commit.
+
+**Review questions**
+
+- What is the difference between the NVIDIA driver, the CUDA toolkit, and the CUDA version PyTorch was built with?
+- Why did you pin the LeRobot commit, and how would someone reproduce your environment?
+- Why use a `src/` layout and an editable install?
+- What does `MUJOCO_GL=egl` do, and what fails without it on a headless server?
+
+## Phase 1: Smoke test the simulator and a public checkpoint
+
+**Goal:** prove that the simulator renders, a pretrained SmolVLA runs in it, and training starts on your GPU. Measure the two speeds every later estimate depends on: seconds per evaluation episode and training steps per second. About 1 hour.
+
+**Concepts to understand first**
+
+- **The evaluation loop.** Reset the env, get observations (two camera images, 8-dim state, task text), call `policy.select_action`, step the simulator, repeat until success or the step limit. The success flag comes from LIBERO's goal check, not from the policy.
+- **Action chunks and `n_action_steps`.** SmolVLA predicts 50 actions at once; `n_action_steps=10` executes 10 and then re-plans from fresh images. The default of 50 is open loop and scores far lower.
+- **Camera keys and `--rename_map`.** LIBERO calls its cameras `observation.images.image` (agentview, third-person) and `observation.images.image2` (wrist). SmolVLA checkpoints expect `camera1`, `camera2`. The rename map connects them.
+- **What `lerobot-eval` writes.** `eval_info.json` with per-task and overall success rates and a 95% Wilson interval, plus episode videos.
+
+**Commands**
+
+```bash
+conda activate vla
+cd ~/projects/vla-robustness-bench
+
+# 1. One task, 5 episodes, public LIBERO-fine-tuned SmolVLA
+lerobot-eval \
+  --policy.path=lerobot/smolvla_libero \
+  --policy.n_action_steps=10 \
+  --policy.device=cuda \
+  --env.type=libero --env.task=libero_spatial --env.task_ids='[0]' \
+  --rename_map='{"observation.images.image": "observation.images.camera1", "observation.images.image2": "observation.images.camera2"}' \
+  --eval.n_episodes=5 --eval.batch_size=1 --seed=1000 \
+  --output_dir=outputs/smoke/eval_public
+
+# 2. Look at the result and a video
+cat outputs/smoke/eval_public/eval_info.json | head -40
+ls outputs/smoke/eval_public/videos
+
+# 3. Training speed: 200 steps, then stop. Downloads lerobot/libero (about 1.9 GB) once
+lerobot-train \
+  --policy.path=lerobot/smolvla_base \
+  --policy.push_to_hub=false \
+  --dataset.repo_id=lerobot/libero \
+  --rename_map='{"observation.images.image": "observation.images.camera1", "observation.images.image2": "observation.images.camera2"}' \
+  --batch_size=32 --steps=200 --log_freq=20 \
+  --accelerator.mixed_precision=bf16 \
+  --trackio.enable=false \
+  --output_dir=outputs/smoke/train_speed
+
+# In a second terminal while it runs
+watch -n 2 nvidia-smi             # peak GPU memory at batch 32
+```
+
+If the public checkpoint's name or revision differs in your LeRobot version, Claude Code should check the LeRobot LIBERO and simulation docs in the cloned repo (`docs/source/libero.mdx`, `docs/source/simulation.mdx`) and use the one listed there. If `smolvla_base` reports a camera-feature mismatch, inspect its `config.json` input features and adjust the rename map or `--policy.empty_cameras`, and explain the fix.
+
+**Files to create**
+
+| File | What it does |
+| --- | --- |
+| `docs/setup_notes.md` | Measured numbers: seconds per episode, steps/sec, peak memory, LeRobot SHA. Every later phase reads its step counts from here |
+| `Makefile` (update) | `smoke-eval` and `smoke-train` targets wrapping the two commands above |
+
+No Python yet: this phase is about understanding the tools you will wrap.
+
+**Checkpoint**
+
+- 5 episodes finish, `eval_info.json` exists, and you can find where the success value per episode is stored.
+- You watched one video and can say what the robot was asked to do.
+- `docs/setup_notes.md` has the measured speeds, and you can compute how many steps fit in 8 hours.
+
+**Review questions**
+
+- Walk me through one step of the evaluation loop. Where do the images go and where does the success signal come from?
+- What is an action chunk, and what changes when `n_action_steps` goes from 50 to 10?
+- Why do your camera names need a rename map?
+- How many episodes do you need before a success rate means anything? (Preview of Phase 6.)
+
+## Phase 2: LIBERO-Plus env and the camera evaluation harness
+
+**Goal:** a second env, `vla-plus`, that runs camera-shifted LIBERO-Spatial tasks, a generated list of exactly which task variants you evaluate, and one evaluation script used for every model in the project. About 2 hours.
+
+**Concepts to understand first**
+
+- **Why a second env.** LIBERO-Plus installs under the same `libero` package name and uninstalls LeRobot's `hf-libero`. Keeping it separate means the training env never changes.
+- **Registered variants.** LIBERO-Plus turns the 10 Spatial tasks into 2,402 variants across 7 perturbation categories. 376 of them are "Camera Viewpoints", with difficulty levels 1–5 (67, 133, 114, 40 and 22 variants). LeRobot runs them with `--env.type=libero_plus` and selects variants with `--env.task_ids`.
+- **`task_classification.json`.** Maps each variant id to its name, category and difficulty. Its ids start at 1; check whether LeRobot's `task_ids` start at 0. Confirm by comparing the task names LeRobot writes to `task_descriptions.json` with the names in the classification file. An off-by-one here silently evaluates the wrong tasks.
+- **One variant, one episode.** For LIBERO-Plus you evaluate many distinct variants once each, rather than one variant many times.
+- **One evaluation entry point.** Every model is evaluated by the same script with the same seed, `n_action_steps` and rename map, so differences come only from the model.
+
+**Commands**
+
+```bash
+# 1. Clone the main env, then install LIBERO-Plus into the clone
+conda create -y -n vla-plus --clone vla
+conda activate vla-plus
+cd ~/projects
+git clone https://github.com/sylvestf/LIBERO-plus.git && cd LIBERO-plus
+git checkout 4976dc30028e805ff8094b55501d532c48fec182   # the revision LeRobot's docs count against
+pip install "robosuite==1.4.1" bddl easydict mujoco wand scikit-image gym
+pip install --no-deps -e .
+pip uninstall -y hf-libero
+python -c "import libero, os; print(os.path.dirname(libero.__file__))"   # must point into LIBERO-plus
+
+# 2. Asset pack (large download): extract where the LIBERO-Plus README says
+hf download Sylvest/LIBERO-plus assets.zip --repo-type dataset --local-dir ~/projects/LIBERO-plus/_downloads
+# unzip into the package's assets folder, per the README and LeRobot's libero_plus docs
+
+# 3. Build the camera subset (Claude Code writes the script first)
+cd ~/projects/vla-robustness-bench
+python scripts/make_camera_subset.py --suite libero_spatial --category "Camera Viewpoints" \
+  --out configs/eval/camera_subset.json
+pytest tests/test_subsets.py -v
+
+# 4. Smoke test: public checkpoint on 3 camera variants
+bash scripts/eval.sh --policy lerobot/smolvla_libero --bench camera --limit 3 --out outputs/smoke/eval_camera
+```
+
+If `~/.libero/config.yaml` exists from Phase 1, it points at the old LIBERO paths. Claude Code should show the learner how to check it and point it at the LIBERO-Plus clone in the `vla-plus` env (for example by setting `LIBERO_CONFIG_PATH` as a conda env variable so the two envs don't share one file).
+
+**Files to create**
+
+| File | What it does |
+| --- | --- |
+| `src/vla_robust/eval/subsets.py` | `load_classification(path)`, `select_variants(entries, suite, category, levels=None)` returning typed records (id, name, category, difficulty), and `to_lerobot_task_ids(...)` that applies the verified id offset. Pure functions, no simulator |
+| `scripts/make_camera_subset.py` | CLI around `subsets.py`; writes `configs/eval/camera_subset.json` with the task ids, each variant's difficulty, the LIBERO-Plus commit and the count per level |
+| `configs/eval/camera_subset.json` | Generated and committed: the exact list every model is scored on |
+| `tests/test_subsets.py` | Uses a tiny fixture JSON (5 fake entries) to test filtering, level counts and the id offset |
+| `scripts/eval.sh` | The single evaluation entry point. Arguments: policy path, `--bench clean` (LIBERO Spatial, all 10 tasks, 20 episodes each) or `--bench camera` (`libero_plus`, ids from the subset file, 1 episode each), output dir, optional `--limit`. Fixes `n_action_steps=10`, the seed, the rename map, batch size and `--env.init_states=true`. Refuses to run `--bench camera` outside `vla-plus` |
+
+**Checkpoint**
+
+- The subset file lists 376 variants (or a documented, seeded sample if Phase 1's timing says the full set takes over 5 hours per model).
+- The 3-variant smoke test finishes, and the videos show a visibly moved camera compared with Phase 1.
+- You checked the id mapping: the task names LeRobot ran match the names in your subset file.
+
+**Review questions**
+
+- What perturbation categories does LIBERO-Plus have, and why did you evaluate only camera viewpoints?
+- How did you make sure every model was evaluated on exactly the same tasks?
+- Why one episode per variant instead of ten episodes of one variant?
+- Why does LIBERO-Plus live in its own environment?
+
+## Phase 3: Diagnose the public checkpoint
+
+**Goal:** the motivating number for the README, with no training: how much the public LIBERO-fine-tuned SmolVLA drops from clean Spatial to camera-shifted Spatial, broken down by difficulty level. You also write the small results-parsing code that every later phase reuses. About 30 minutes of your time plus 3–5 hours of evaluation in the background.
+
+**Concepts to understand first**
+
+- **Why diagnose before fixing.** If the public model does not drop under camera shift, there is no project. This run is cheap insurance and gives the "before" figure.
+- **Wilson confidence interval.** For k successes in n episodes, the Wilson interval is the standard 95% range for a success rate; it behaves well near 0% and 100%, unlike the simple ±1.96·√(p(1−p)/n). `lerobot-eval` already reports it overall; you compute it yourself for each difficulty level.
+- **Aggregation.** Overall success, success per difficulty level, and success per original task. Each answers a different question.
+
+**Commands**
+
+```bash
+# Clean Spatial (vla env): 10 tasks x 20 episodes = 200 episodes
+conda activate vla
+nohup bash scripts/eval.sh --policy lerobot/smolvla_libero --bench clean \
+  --out outputs/eval/public/clean > outputs/eval/public_clean.log 2>&1 &
+
+# Camera subset (vla-plus env), can run after or alongside if GPU memory allows
+conda activate vla-plus
+nohup bash scripts/eval.sh --policy lerobot/smolvla_libero --bench camera \
+  --out outputs/eval/public/camera > outputs/eval/public_camera.log 2>&1 &
+
+tail -f outputs/eval/public_camera.log     # check progress, Ctrl+C to stop watching
+
+# When both finish
+pytest tests/test_stats.py tests/test_results.py -v
+python scripts/summarize.py --runs public --out results/public_summary.csv
+```
+
+Run long jobs with `nohup` (or inside `tmux`) so they survive a closed terminal. Claude Code should explain both and let the learner pick one.
+
+**Files to create**
+
+| File | What it does |
+| --- | --- |
+| `src/vla_robust/analysis/stats.py` | `wilson_interval(successes: int, n: int, z: float = 1.96) -> tuple[float, float]`. About 15 lines |
+| `src/vla_robust/analysis/results.py` | `load_eval(dir) -> pd.DataFrame` with one row per episode or variant (task id, success), and `summarize(df, subset)` that joins difficulty levels from `camera_subset.json` and returns success, n and Wilson interval per level and overall |
+| `scripts/summarize.py` | CLI: reads `outputs/eval/<run>/{clean,camera}`, writes a CSV to `results/` and prints a small table |
+| `tests/test_stats.py` | Checks Wilson against known values (for example 9/10 gives roughly 0.60–0.98, matching LeRobot's docs), and edge cases 0/n and n/n |
+| `tests/test_results.py` | Builds a fake `eval_info.json` in a temp dir and checks the per-level summary |
+
+Claude Code should open a real `eval_info.json` with the learner before writing `results.py`, so the parsing matches the file rather than a guess.
+
+**Checkpoint**
+
+- `results/public_summary.csv` shows clean success and camera success with intervals, overall and per difficulty level.
+- You can state the drop in one sentence, for example "clean 7x% vs camera 3x%", and whether it grows with difficulty.
+- Your Wilson numbers for the overall rate match `pc_success_ci95` in `eval_info.json`.
+
+**Review questions**
+
+- Why did you evaluate an existing checkpoint before training anything?
+- What is a Wilson interval and why not use the normal approximation?
+- If success drops more at higher difficulty, what does that suggest about the cause?
+- Why is the public checkpoint not a fair baseline for your own models? (It was trained on all four suites with a much larger budget.)
+
+## Phase 4: Train the baseline (Run A)
+
+**Goal:** fine-tune `lerobot/smolvla_base` on LIBERO-Spatial demonstrations with the default recipe and no augmentation, launched from a config file through your own `train.py`. This is the reference every other number is compared with. About 1.5 hours of your time, then 5–8 hours of training.
+
+**Concepts to understand first**
+
+- **Fine-tuning from a base model.** `smolvla_base` was pretrained on community robot data; you adapt it to LIBERO-Spatial. By default the vision-language backbone is frozen and only the action expert trains (`freeze_vision_encoder=true`, `train_expert_only=true`).
+- **Trainable parameter count.** Always print it before a long run. It is the quickest way to catch a config that silently trains nothing or everything.
+- **The loss.** Flow matching: the action expert learns to predict the velocity that moves noisy actions toward the demonstrated chunk. Lower loss means it fits the demos, not that it succeeds in the simulator.
+- **Normalization stats.** States and actions are normalized with dataset statistics saved inside the checkpoint; evaluation must use the same ones.
+- **Steps vs epochs.** One step is one batch. Compute how many epochs your step count covers from the number of Spatial frames.
+- **Precision.** `--accelerator.mixed_precision=bf16` keeps fp32 master weights and runs the forward pass in bf16. Training with `--policy.dtype=bfloat16` instead silently loses most small updates.
+
+**Commands**
+
+```bash
+conda activate vla
+cd ~/projects/vla-robustness-bench
+
+# 1. Pick the Spatial episodes out of lerobot/libero (40 tasks, 1,693 episodes)
+python scripts/select_episodes.py --suite libero_spatial --out configs/data/spatial_episodes.json
+pytest tests/test_episodes.py tests/test_config.py -v
+
+# 2. Print the exact lerobot-train command without running it, and read every flag
+python scripts/train.py --run configs/runs/run_a_baseline.yaml --dry-run
+
+# 3. Launch overnight
+nohup python scripts/train.py --run configs/runs/run_a_baseline.yaml > outputs/logs/run_a.log 2>&1 &
+grep -i "trainable\|num_learnable" outputs/logs/run_a.log    # check the parameter count
+tail -f outputs/logs/run_a.log                                # loss should fall in the first 1k steps
+```
+
+**Files to create**
+
+| File | What it does |
+| --- | --- |
+| `src/vla_robust/config.py` | Typed dataclasses: `RunConfig` (name, seed, steps, batch size, save frequency, dataset repo and pinned revision, episodes file, output dir) and an optional `AugmentConfig` (filled in Phase 5). `load_run_config(path)` reads YAML and validates it |
+| `src/vla_robust/data/episodes.py` | Finds the episode indices whose task text matches the 10 LIBERO-Spatial tasks, using LIBERO's own benchmark task list so no task names are hard-coded |
+| `scripts/select_episodes.py` | CLI that writes `configs/data/spatial_episodes.json` with the indices, the count, and the dataset revision |
+| `configs/runs/run_a_baseline.yaml` | `seed: 1000`, `steps` from Phase 1 timing (target about 20k at batch 32), `batch_size: 32`, `save_freq: 5000`, the dataset revision, no `augment` block |
+| `scripts/train.py` | Loads the run config, builds the `lerobot-train` argument list (policy path, rename map, `--dataset.episodes` from the JSON, bf16 autocast, seed, output dir `outputs/train/<run name>`), logs it, and calls LeRobot's training entry point in-process. `--dry-run` only prints. In Phase 5 it also installs the augmentation hook |
+| `tests/test_config.py` | Loading a valid YAML works; a missing field or wrong type fails with a clear message |
+| `tests/test_episodes.py` | Matching logic on a small fake task table |
+
+**Checkpoint**
+
+- The dry-run command contains every fixed setting: `smolvla_base`, rename map, Spatial episodes only, bf16 autocast, seed, batch 32.
+- The log shows the trainable parameter count, and you can explain why it is much smaller than 450M.
+- The loss falls, and `outputs/train/run_a/checkpoints/` has a saved checkpoint by morning.
+- Optional sanity check on the first saved checkpoint: `bash scripts/eval.sh --policy outputs/train/run_a/checkpoints/005000/pretrained_model --bench clean --limit 1`.
+
+**Review questions**
+
+- Which parts of SmolVLA did you train for the baseline and why?
+- How did you choose the number of training steps?
+- What does the flow-matching loss measure, and why doesn't a lower loss guarantee a higher success rate?
+- Why train your own baseline instead of comparing against the public checkpoint?
+- What goes wrong if you train with bf16 weights?
+
+## Phase 5: Build the augmentation and train Run B
+
+**Goal:** your main code contribution. A tested augmentation that simulates small camera moves and lighting changes on the agentview camera only, plus view dropout, plugged into training without forking LeRobot. Then Run B: Run A's exact recipe plus this augmentation. About 3 hours of your time (while Run A trains), then 5–8 hours of training.
+
+**Concepts to understand first**
+
+- **Domain randomization and data augmentation.** If training images vary in the ways test images will vary, the policy learns to ignore those changes. Small crops, perspective warps and rotations approximate a moved camera; color jitter and noise approximate lighting and sensor changes.
+- **Why agentview only.** The wrist camera moves with the gripper, so a scene-camera shift does not affect it. Augmenting only the third-person view targets the failure.
+- **View dropout.** With probability about 0.15, blank the agentview image so the policy also learns to act from the wrist camera when the scene view is unreliable.
+- **Too strong is harmful.** If the target object often leaves the frame, labels stop matching images and clean success drops. You check this by looking at a grid of augmented frames.
+- **Tensor conventions.** LeRobot gives images as float32 `(C, H, W)` in \[0, 1\] per sample (a leading time dimension may appear if more than one observation step is used). Your transform must keep shape, dtype and range.
+- **Hooking without forking.** LeRobot applies one transform to every camera, so it cannot target a single camera. You wrap the training dataset so `__getitem__` augments only `observation.images.image`. The hook lives in one small function in `train.py`.
+
+**Augmentation settings (from the project plan)**
+
+| Part | Setting | Mimics |
+| --- | --- | --- |
+| Random resized crop | scale 0.8–1.0, aspect ratio about 1, resized back to the original size | Camera moving closer or sideways |
+| Random perspective | distortion about 0.2, p = 0.5 | Camera tilt or pan |
+| Rotation | ±5° | Camera roll |
+| Color jitter | brightness, contrast, saturation 0.3; hue 0.05 | Lighting changes |
+| Gaussian noise | std about 0.02 | Sensor noise |
+| View dropout | p = 0.15, agentview set to zeros | Unreliable scene camera |
+
+**Commands**
+
+```bash
+conda activate vla
+pytest tests/test_augment.py -v
+
+# Look at what the model will see (writes results/figures/augment_grid.png)
+python scripts/preview_augment.py --run configs/runs/run_b_augment.yaml --n 32
+
+# Confirm only the augment block differs from Run A
+diff configs/runs/run_a_baseline.yaml configs/runs/run_b_augment.yaml
+python scripts/train.py --run configs/runs/run_b_augment.yaml --dry-run
+
+# Launch when Run A has finished (or alongside if memory allows)
+nohup python scripts/train.py --run configs/runs/run_b_augment.yaml > outputs/logs/run_b.log 2>&1 &
+```
+
+**Files to create**
+
+| File | What it does |
+| --- | --- |
+| `src/vla_robust/augment/camera.py` | `CameraAugment(cfg: AugmentConfig)`: a `torchvision.transforms.v2` pipeline built from the config (geometric then photometric then noise). Takes an optional `torch.Generator` for reproducibility. Docstring states the input and output shape and range |
+| `src/vla_robust/augment/view_dropout.py` | `ViewDropout(p)`: returns zeros with probability p, else the input unchanged |
+| `src/vla_robust/augment/wrapper.py` | `AgentviewAugmentedDataset`: wraps a LeRobot dataset, applies `CameraAugment` then `ViewDropout` to one camera key from config, and delegates every other attribute (`meta`, `features`, `__len__`) to the wrapped dataset |
+| `config.py` (update) | Fill in `AugmentConfig` with the fields in the table above plus `camera_key` and `enabled` |
+| `scripts/train.py` (update) | `install_augmentation_hook(cfg)`: wraps LeRobot's training-dataset factory so the returned train dataset is wrapped. Before writing it, Claude Code shows the learner where the pinned LeRobot builds the dataset (`grep -n make_train_eval_datasets` in `lerobot_train.py` at the time of writing) and explains the choice. Asserts that LeRobot's own image transforms are disabled so augmentation is not applied twice |
+| `scripts/preview_augment.py` | Loads 32 random frames, applies the augmentation, saves a labelled grid (original vs augmented, wrist untouched) |
+| `configs/runs/run_b_augment.yaml` | Copy of Run A with a different name and an `augment` block |
+| `tests/test_augment.py` | Shape, dtype and \[0, 1\] range preserved; same seed gives same output; `enabled: false` is the identity; the wrist key is never changed; dropout rate within ±2% of p over 10,000 draws; the wrapper forwards `meta` |
+
+**Checkpoint**
+
+- All augmentation tests pass with no GPU or simulator.
+- In the grid, the target bowl and plate stay in view in nearly every frame; if not, reduce crop and perspective strength and say so in the learning log.
+- The diff between the two run configs is only the name and the `augment` block.
+- Run B's log shows the same trainable parameter count as Run A, and the loss falls (it may sit a little higher than Run A's, which is expected).
+
+**Review questions**
+
+- Which of your augmentations mimics which LIBERO-Plus perturbation, and which perturbations does none of them cover?
+- Why only the agentview camera? What does view dropout add?
+- How did you add a per-camera augmentation without forking LeRobot? What breaks if LeRobot changes that function?
+- Why is a 2D image warp only an approximation of a real camera move? (Parallax and occlusion change in 3D.)
+- Why might Run B's training loss be higher than Run A's even if it is the better model?
+
+## Phase 6: Evaluate and analyze A vs B
+
+**Goal:** the results. Score Run A and Run B on clean Spatial and on the camera subset with the same script, then produce the headline table, the success-vs-difficulty plot, and about 30 hand-labelled failures. About 3 hours of your time plus 6–10 hours of evaluation (four evaluations: two models × two benchmarks).
+
+**Concepts to understand first**
+
+- **Same episodes for every model.** Same seed, same subset file, same `n_action_steps`, `--env.init_states=true`. Then a difference between A and B comes from training, not from luck in which episodes were drawn.
+- **Reading overlapping intervals.** If the Wilson intervals of A and B overlap a lot, you have not shown a difference. Say so rather than over-claiming.
+- **Difficulty level as shift size.** LIBERO-Plus difficulty levels 1–5 stand in for how far the camera moved. A line per model over levels 1–5 is the strongest single figure.
+- **Failure analysis.** Success rates say how often; videos say why. If B's failures move away from "reached for the wrong place" toward grasp errors, that supports the claim that augmentation fixed perception.
+- **The trade-off check.** Robustness that costs a lot of clean success is not a free win. Report the clean number honestly.
+
+**Commands**
+
+```bash
+# Use each run's final checkpoint
+A=outputs/train/run_a/checkpoints/last/pretrained_model
+B=outputs/train/run_b/checkpoints/last/pretrained_model
+
+conda activate vla
+bash scripts/eval.sh --policy $A --bench clean --out outputs/eval/run_a/clean
+bash scripts/eval.sh --policy $B --bench clean --out outputs/eval/run_b/clean
+
+conda activate vla-plus
+bash scripts/eval.sh --policy $A --bench camera --out outputs/eval/run_a/camera
+bash scripts/eval.sh --policy $B --bench camera --out outputs/eval/run_b/camera
+# (or: make eval-all, which queues the four jobs one after another under nohup)
+
+conda activate vla
+python scripts/summarize.py --runs public run_a run_b --out results/summary.csv
+python scripts/plot_results.py --summary results/summary.csv --out results/figures/success_vs_difficulty.png
+python scripts/sample_failures.py --runs run_a run_b --n 15 --seed 0 --out results/failure_labels.csv
+# open the listed videos, fill in the label column, then:
+python scripts/summarize.py --failures results/failure_labels.csv
+```
+
+**Files to create**
+
+| File | What it does |
+| --- | --- |
+| `Makefile` (update) | `eval-all` target that runs the four evaluations in sequence and logs each to `outputs/logs/` |
+| `src/vla_robust/analysis/plots.py` | `plot_success_by_level(df)`: one line per model over difficulty levels 1–5 with Wilson error bars, plus a dashed reference line for each model's clean success. Returns a matplotlib figure; saving happens in the script |
+| `scripts/plot_results.py` | CLI around `plots.py` |
+| `scripts/sample_failures.py` | Picks a seeded random sample of failed camera episodes per run and writes a CSV with run, task id, difficulty, video path and an empty `label` column |
+| `results/failure_labels.csv` | Your labels: `mislocalized`, `grasp_drop`, `wrong_object`, `timeout`, `other` |
+| `src/vla_robust/analysis/results.py` (update) | `headline_table(df)`: rows = public, Run A, Run B; columns = clean success and camera success, each as `xx.x% [lo, hi]`; also writes Markdown for the README |
+| `tests/test_plots.py` | The plotting function runs on a tiny fake table and returns a figure with one line per model |
+
+**Checkpoint**
+
+- `results/summary.csv` and the headline Markdown table have a number and interval for every cell.
+- The plot is readable on its own: axis labels, legend, units (%), title stating the finding.
+- Failure label counts per run are in the learning log, with one sentence on what changed between A and B.
+- You can say the result in one sentence, including the clean-success cost, whether it is positive, null or negative. A null result honestly reported is still a valid project.
+
+**Review questions**
+
+- Did augmentation help? By how much, and how confident are you?
+- Where along the difficulty scale did it help most, and why might it stop helping at level 5?
+- What did the failure videos show? Give one specific example.
+- How much clean success did you give up, and is that a good trade?
+- What would you try next, and why? (Answer from the out-of-scope list below.)
+
+## Phase 7: Package the repo
+
+**Goal:** a repo a newcomer understands in 30 seconds and an engineer can reproduce. README with the result first, a side-by-side GIF, pinned versions, a tagged release, and a one-sentence summary of the result. About 2 hours.
+
+**Concepts to understand first**
+
+- **Result-first README.** The first screen shows the one-sentence finding, the GIF and the headline table. Setup instructions come after.
+- **Reproducibility block.** LeRobot commit, LIBERO-Plus commit, dataset revision, seed, GPU, and the exact commands (they are your `make` targets).
+- **Honest limitations.** One suite, one seed per run, 2D warps instead of real 3D camera moves. Stating these earns more trust than hiding them.
+
+**Commands**
+
+```bash
+# Side-by-side GIF: the same camera-shifted variant, Run A failing and Run B succeeding
+python scripts/make_gif.py --task-id <id from failure_labels.csv> \
+  --left outputs/eval/run_a/camera --right outputs/eval/run_b/camera \
+  --out results/figures/a_vs_b.gif
+
+make lint test                     # everything green before the release
+git add . && git commit -m "docs: results, figures and reproduction steps"
+git tag -a v1.0 -m "First results: Run A vs Run B on LIBERO-Plus camera shifts"
+git push && git push --tags
+```
+
+Optional, the learner's call: push the Run B checkpoint to the Hugging Face Hub (`--policy.repo_id` or `hf upload`) and link it from the README. Making the GitHub repo public is done by the learner in the repo settings.
+
+**Files to create**
+
+| File | What it does |
+| --- | --- |
+| `scripts/make_gif.py` | Finds the two episode videos for one task id, puts them side by side with "Baseline" and "Augmented" labels and a success/fail tag, writes a GIF under 5 MB |
+| `README.md` | Sections: one-sentence result; GIF; headline table; success-vs-difficulty plot; method in five bullets (model, data, augmentation table, what is frozen, evaluation protocol); failure analysis in three lines; reproduce (env setup, `make` targets, pinned versions); limitations; next steps; acknowledgements and citations (SmolVLA, LIBERO, LIBERO-Plus, LeRobot) |
+| `LICENSE` | MIT or Apache-2.0, compatible with LeRobot's Apache-2.0 |
+| `CITATION.cff` (optional) | Lets others cite the repo |
+| `docs/learning_log.md` (final pass) | Your answers to every phase's review questions, in your own words |
+
+**One-sentence summary (fill in the numbers)**
+
+*Improved robustness of the SmolVLA vision-language-action model to camera-viewpoint shifts via agentview-targeted augmentation and view dropout, raising LIBERO-Plus camera-perturbation success from X% to Y% while holding clean LIBERO-Spatial success at Z%.*
+
+If the result is null or negative, rewrite it around what you measured: "Built a reproducible robustness evaluation for SmolVLA on LIBERO-Plus and showed that 2D augmentation alone does not close the camera-shift gap (X% vs Y%)."
+
+**Checkpoint**
+
+- A fresh reader sees the finding, GIF and table without scrolling.
+- Every number in the README appears in `results/summary.csv`.
+- `make lint test` passes on a fresh clone, and `v1.0` is tagged on GitHub.
+- You can give a two-minute walkthrough of the repo, file by file, without notes.
+
+**Review questions**
+
+- Walk me through this project in two minutes.
+- How would I reproduce your numbers on my machine?
+- What are the main limitations of your result?
+- If you had another week, what would you do first and why?
+
+## Out of scope for this weekend
+
+These come from the project plan and stay out of this version. If Claude Code is asked to add one during a phase, it should point here and continue with the phase.
+
+- **Run C:** unfreeze the vision encoder (`freeze_vision_encoder=false`, which also needs `train_expert_only=false`).
+- **Run D:** Run B without view dropout.
+- **Run E:** the \~4K-parameter feature adapter (FTM) on the vision tokens.
+- Lighting, background and sensor-noise categories of LIBERO-Plus.
+- True 3D viewpoint randomization by re-rendering demos from new camera poses.
+- Other suites (Object, Goal, Long), multiple training seeds, and a real robot.
+
+These are the next steps, in priority order.
+
+## Sources
+
+- [LeRobot installation guide](https://huggingface.co/docs/lerobot/installation)
+- [LeRobot LIBERO docs](https://huggingface.co/docs/lerobot/libero)
+- [LeRobot LIBERO-Plus docs](https://huggingface.co/docs/lerobot/libero_plus)
+- [LeRobot SmolVLA fine-tuning guide](https://huggingface.co/docs/lerobot/smolvla)
+- [LIBERO-Plus repo](https://github.com/sylvestf/LIBERO-plus) and its [task classification file](https://github.com/sylvestf/LIBERO-plus/blob/4976dc30028e805ff8094b55501d532c48fec182/libero/libero/benchmark/task_classification.json)
+- [LeRobot source](https://github.com/huggingface/lerobot) (flags, transform config and training entry point checked on `main`, commit 09227cf, 2026-12-10)
+- [VLA Camera-Robustness Project Plan](https://claude.ai/artifact/1RqHFsnx1qCXStHE29Tur8) (scope and run definitions)

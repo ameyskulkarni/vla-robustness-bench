@@ -1,0 +1,34 @@
+# ---------- Large or generated experiment files ----------
+# Checkpoints, eval videos and logs all live here (see the plan's repo layout)
+outputs/
+# Experiment trackers write local run folders
+wandb/
+trackio/
+# Second line of defense if a checkpoint or video lands outside outputs/
+*.mp4
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+nohup.out
+
+# ---------- Secrets ----------
+.env
+.env.*
+
+# ---------- Python caches and build artifacts ----------
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ---------- Editors and OS ----------
+.idea/
+.vscode/
+.DS_Store

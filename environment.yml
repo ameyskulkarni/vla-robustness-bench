@@ -1,0 +1,22 @@
+# Main env for training and clean evaluation.
+# Generated with `conda env export --from-history`, then edited:
+#   - channel set to conda-forge (where ffmpeg actually came from; the export said `defaults`)
+#   - machine-specific `prefix:` line removed
+#   - pip section added for the dev tools
+# PyTorch, torchcodec and LeRobot are NOT listed here: they need specific package indexes and a
+# fixed install order (see README "Setup"), which an environment file cannot express reliably.
+name: vla
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - ffmpeg
+  - pip
+  - pip:
+      - ruff==0.17.7
+      - mypy==2.4.1
+      - pytest==9.2.0
+      - pre-commit==4.7.0
+variables:
+  MUJOCO_GL: egl
+  PYTHONNOUSERSITE: "1"

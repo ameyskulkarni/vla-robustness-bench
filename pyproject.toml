@@ -1,0 +1,56 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vla_robust"
+version = "0.1.0"
+description = "Camera-viewpoint robustness of vision-language-action policies on LIBERO and LIBERO-Plus"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "Apache-2.0"
+# lerobot is installed from a pinned git clone (see README), so no version is given here:
+# a version range could make pip replace the clone with a PyPI release.
+dependencies = [
+    "lerobot",
+    "pyyaml",
+]
+
+[project.optional-dependencies]
+dev = ["ruff", "mypy", "pytest", "pre-commit", "types-PyYAML"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+# ---------- ruff: formatter + linter ----------
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests", "scripts"]
+# docs/ holds reading notes whose code snippets are illustrations, not project code.
+# Ruff formats Python blocks inside Markdown, so leave those files alone.
+extend-exclude = ["docs"]
+
+[tool.ruff.lint]
+# E/F: pycodestyle + pyflakes, I: import order, B: bugbear, UP: pyupgrade, SIM: simplify
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["vla_robust"]
+
+# ---------- mypy: static type checks on src/ ----------
+[tool.mypy]
+python_version = "3.12"
+files = ["src"]
+strict = true
+warn_unused_ignores = true
+
+# Third-party packages without type information
+[[tool.mypy.overrides]]
+module = ["lerobot.*", "libero.*", "torchvision.*", "mujoco.*"]
+ignore_missing_imports = true
+
+# ---------- pytest ----------
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
