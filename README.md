@@ -14,6 +14,13 @@ Linux with an NVIDIA GPU (24 GB) is assumed. The order of the pip steps matters,
 conda env create -f environment.yml       # Python 3.12, ffmpeg, dev tools, MUJOCO_GL=egl
 conda activate vla
 
+# Load the env's own C++ runtime first. Without this, `import torch` loads the system libstdc++,
+# which is too old for conda-forge's ICU/SQLite, and lerobot-train fails with
+# "CXXABI_1.3.15 not found". LD_PRELOAD changes only this one library (unlike LD_LIBRARY_PATH,
+# which would also swap in conda's libEGL and break MuJoCo's GPU rendering).
+conda env config vars set LD_PRELOAD=$CONDA_PREFIX/lib/libstdc++.so.6
+conda deactivate && conda activate vla
+
 # PyTorch for CUDA 12.6 (works with NVIDIA drivers older than 580.65)
 pip install --index-url https://download.pytorch.org/whl/cu126 torch torchvision
 pip install --index-url https://download.pytorch.org/whl/cpu "torchcodec<0.18"

@@ -130,6 +130,7 @@ You create files only when a phase needs them, so the tree grows phase by phase.
 - **Editable install (`pip install -e`).** The package points at your source folder, so code changes apply without reinstalling.
 - **Pinning.** LeRobot changes weekly. Record the exact commit you install so results can be reproduced.
 - **Headless rendering.** MuJoCo draws camera images with OpenGL. `MUJOCO_GL=egl` renders on the GPU without a display.
+- **One `libstdc++` per process.** A process loads only one copy of the C++ runtime, and the first copy loaded is used by every later library. PyTorch's wheels don't search the conda env's `lib/`, so `import torch` loads the system copy. On Ubuntu 22.04 that copy is too old for conda-forge's ICU (needs `CXXABI_1.3.15`), which SQLite links against, so `lerobot-train` crashes when it imports `trackio` → `sqlite3`. Preloading the env's newer copy with `LD_PRELOAD` fixes it; newer copies keep every older version tag.
 
 **Commands (learner runs each)**
 
@@ -152,6 +153,11 @@ conda install -y ffmpeg -c conda-forge
 conda env config vars set MUJOCO_GL=egl PYTHONNOUSERSITE=1   # re-activate the env afterwards
 # PYTHONNOUSERSITE=1 hides ~/.local/lib/python3.12/site-packages, so packages installed
 # with `pip install --user` outside conda can't leak into this env
+conda env config vars set LD_PRELOAD=$CONDA_PREFIX/lib/libstdc++.so.6   # re-activate afterwards
+# Load the env's libstdc++ first. Otherwise `import torch` loads the older system copy and a later
+# `import sqlite3` (pulled in by lerobot-train via trackio) fails with
+# "CXXABI_1.3.15 not found (required by libicui18n.so.79)". Don't use LD_LIBRARY_PATH instead:
+# the env's lib/ holds conda's libEGL/libGL, which would shadow NVIDIA's EGL and break rendering.
 
 # 5. Only if the driver is older than 580.65: install PyTorch for CUDA 12 first
 pip install --index-url https://download.pytorch.org/whl/cu126 torch torchvision
@@ -307,6 +313,10 @@ No Python yet: this phase is about understanding the tools you will wrap.
 # 1. Clone the main env, then install LIBERO-Plus into the clone
 conda create -y -n vla-plus --clone vla
 conda activate vla-plus
+# Point LD_PRELOAD at this env's own libstdc++ (a cloned value would still point into vla), then check
+conda env config vars set MUJOCO_GL=egl PYTHONNOUSERSITE=1 LD_PRELOAD=$CONDA_PREFIX/lib/libstdc++.so.6
+conda deactivate && conda activate vla-plus
+conda env config vars list
 cd ~/projects
 git clone https://github.com/sylvestf/LIBERO-plus.git && cd LIBERO-plus
 git checkout 4976dc30028e805ff8094b55501d532c48fec182   # the revision LeRobot's docs count against
