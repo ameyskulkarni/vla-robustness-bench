@@ -2,7 +2,7 @@
 # Run `make` or `make help` to list them. Recipes must be indented with a tab.
 
 .DEFAULT_GOAL := help
-.PHONY: help lint format test check-env smoke-eval smoke-train train-dry train
+.PHONY: help lint format test check-env smoke-eval smoke-train preview train-dry train resume train-ab
 
 # Which run `make train` launches: `make train RUN=a`
 RUN ?= a
@@ -39,11 +39,29 @@ smoke-train:  ## Phase 1: 200 training steps to measure speed (~4 min)
 	  --batch_size=32 --steps=200 --log_freq=20 --accelerator.mixed_precision=bf16 \
 	  --trackio.enable=false --output_dir=outputs/smoke/train_speed
 
-train-dry:  ## Print the lerobot-train command of a run without training (RUN=a)
+preview:  ## Draw original vs augmented training images (results/figures/augment_grid.png)
+	python scripts/preview_augment.py --run configs/runs/run_b_augment.yaml --n 32
+
+train-dry:  ## Print the lerobot-train command of a run without training (RUN=a or b)
 	python scripts/train.py --run $(RUN_CONFIG) --dry-run
 
-train:  ## Start a training run in the background, log in outputs/logs/ (RUN=a)
+# Logs are appended (>>), so starting a finished run again by mistake can't erase its log.
+train:  ## Start one training run in the background (RUN=a or b)
 	@test -n "$(RUN_CONFIG)" || { echo "no configs/runs/run_$(RUN)_*.yaml"; exit 1; }
 	@mkdir -p outputs/logs
-	nohup python scripts/train.py --run $(RUN_CONFIG) > outputs/logs/run_$(RUN).log 2>&1 &
+	nohup python scripts/train.py --run $(RUN_CONFIG) >> outputs/logs/run_$(RUN).log 2>&1 &
 	@echo "Started. Follow it with: tail -f outputs/logs/run_$(RUN).log"
+
+resume:  ## Continue a crashed run from its last checkpoint (RUN=a or b)
+	@test -n "$(RUN_CONFIG)" || { echo "no configs/runs/run_$(RUN)_*.yaml"; exit 1; }
+	@mkdir -p outputs/logs
+	nohup python scripts/train.py --run $(RUN_CONFIG) --resume >> outputs/logs/run_$(RUN).log 2>&1 &
+	@echo "Resumed. Follow it with: tail -f outputs/logs/run_$(RUN).log"
+
+# One nohup shell runs both in order. `;` and not `&&`: if Run A fails, Run B still trains.
+train-ab:  ## Train Run A, then Run B, unattended overnight (~9-10 h)
+	@mkdir -p outputs/logs
+	nohup sh -c 'python scripts/train.py --run configs/runs/run_a_baseline.yaml >> outputs/logs/run_a.log 2>&1; \
+	  python scripts/train.py --run configs/runs/run_b_augment.yaml >> outputs/logs/run_b.log 2>&1' \
+	  > /dev/null 2>&1 &
+	@echo "Started Run A; Run B follows. Logs: outputs/logs/run_a.log and run_b.log"

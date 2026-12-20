@@ -71,6 +71,16 @@ Full Phase 3 runs (public checkpoint, same settings, 2026-12-18; the two overlap
 | Loss | 1.587 (step 20) → 0.800 (step 200) | log |
 | Checkpoint size | 1.26 GB (867 MB model + 394 MB optimizer state) | `du -sh` on `checkpoints/000200` |
 
+Measured again for Phase 5 with 60-step runs through `scripts/train.py` (2026-12-19, nothing else on the GPU):
+
+| Run | `step_s` | `data_s` | Total GPU memory (`nvidia-smi`, with about 1.4 GB desktop) |
+| --- | --- | --- | --- |
+| Run A | 0.54 s | 0.001 s | 9.5 GB |
+| Run B (augmentation on) | 0.56 s | 0.001 s | 9.5 GB |
+
+30,000 steps therefore take about 4.6 h per run. Augmentation costs no measurable training time. One
+evaluation uses about 3.4 GB in total, so roughly 2 GB on top of the desktop.
+
 What the numbers say:
 
 - **The GPU is the bottleneck, not data loading.** `data_s` is 0.001 s against `updt_s` 0.57 s, so the 4

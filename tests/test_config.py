@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -15,6 +17,7 @@ from vla_robust.config import RunConfig, load_episode_list, load_run_config
 
 REPO_ROOT = Path(__file__).parents[1]
 RUN_A = REPO_ROOT / "configs" / "runs" / "run_a_baseline.yaml"
+RUN_B = REPO_ROOT / "configs" / "runs" / "run_b_augment.yaml"
 
 VALID: dict[str, Any] = {
     "name": "test_run",
@@ -80,7 +83,8 @@ def test_every_field_is_required(tmp_path: Path, key: str) -> None:
         ({"batch_size": 0}, "batch_size must be at least 1"),
         ({"policy_revision": 12345}, "policy_revision must be a non-empty string"),
         ({"name": " "}, "name must be a non-empty string"),
-        ({"augment": {"enabled": True}}, "Phase 5"),  # must not silently train a baseline
+        ({"augment": None}, "augment must be a block"),  # must not silently train a baseline
+        ({"augment": {"enabled": True}}, "augment: missing keys.*camera_key"),
     ],
 )
 def test_bad_values_fail_with_a_clear_message(
@@ -95,6 +99,34 @@ def test_file_without_keys_is_rejected(tmp_path: Path) -> None:
     path.write_text("just text")
     with pytest.raises(ValueError, match="key: value"):
         load_run_config(path)
+
+
+# ---------- augment block ----------
+
+
+@pytest.mark.parametrize(
+    ("key", "value", "message"),
+    [
+        ("view_dropout_p", 15, "view_dropout_p must be between 0.0 and 1.0"),  # meant 0.15
+        ("hue", "0.05", "hue must be a number"),
+        ("enabled", "yes", "enabled must be true or false"),
+        ("crop_scale", 0.8, r"crop_scale must be \[smallest, largest\]"),
+        ("crop_scale", [1.0, 0.8], r"crop_scale must be \[smallest, largest\]"),
+        ("rotation", 5, "unknown keys.*rotation"),
+    ],
+)
+def test_bad_augment_values_fail(tmp_path: Path, key: str, value: object, message: str) -> None:
+    block = yaml.safe_load(RUN_B.read_text(encoding="utf-8"))["augment"]
+    with pytest.raises(ValueError, match=message):
+        load_run_config(write_config(tmp_path, augment={**block, key: value}))
+
+
+def test_runs_a_and_b_differ_only_in_name_and_augment() -> None:
+    run_a, run_b = load_run_config(RUN_A), load_run_config(RUN_B)
+    assert run_a.augment is None
+    assert run_b.augment is not None
+    assert run_b.augment.enabled
+    assert replace(run_b, name=run_a.name, augment=None) == run_a
 
 
 # ---------- episode list ----------
@@ -119,17 +151,22 @@ def test_empty_episode_list_is_rejected(tmp_path: Path) -> None:
         load_episode_list(write_episodes(tmp_path, episodes=[]), cfg)
 
 
-# ---------- the real Run A command ----------
+# ---------- the real commands ----------
 
 
-def test_run_a_dry_run_contains_every_fixed_setting() -> None:
-    result = subprocess.run(
-        [sys.executable, "scripts/train.py", "--run", str(RUN_A), "--dry-run"],
+def dry_run(run: Path) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, "scripts/train.py", "--run", str(run), "--dry-run"],
         cwd=REPO_ROOT,
         capture_output=True,
         text=True,
         check=True,
     )
+
+
+def test_run_a_dry_run_contains_every_fixed_setting() -> None:
+    result = dry_run(RUN_A)
+    assert "Augmentation: off" in result.stderr
     for expected in (
         "--policy.path=lerobot/smolvla_base",
         '"observation.images.image": "observation.images.camera1"',
@@ -143,3 +180,9 @@ def test_run_a_dry_run_contains_every_fixed_setting() -> None:
     ):
         assert expected in result.stdout
     assert "--policy.dtype" not in result.stdout  # bf16 weights lose small updates
+
+
+def test_run_b_uses_the_same_command_as_run_a() -> None:
+    run_a, run_b = dry_run(RUN_A), dry_run(RUN_B)
+    assert re.sub(r"\brun_b\b", "run_a", run_b.stdout) == run_a.stdout
+    assert "Augmentation: on" in run_b.stderr

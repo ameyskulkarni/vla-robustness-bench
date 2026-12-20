@@ -14,10 +14,11 @@ Usage (in the vla env, from the repo root):
     python scripts/train.py --run configs/runs/run_a_baseline.yaml --dry-run   # only print
     python scripts/train.py --run configs/runs/run_a_baseline.yaml             # train
 
-If a run crashes, continue Run A from its last checkpoint with LeRobot's own resume. It restores
-the optimizer, the learning-rate schedule and the position in the data order:
-    lerobot-train --resume=true \
-        --config_path=outputs/train/run_a/checkpoints/last/pretrained_model/train_config.json
+If a run crashes, add --resume to continue from its last checkpoint. LeRobot restores the weights,
+the optimizer, the learning-rate schedule and the position in the data order. Always resume through
+this script: plain `lerobot-train --resume` knows nothing about the augmentation and would silently
+finish Run B without it.
+    python scripts/train.py --run configs/runs/run_b_augment.yaml --resume
 """
 
 from __future__ import annotations
@@ -28,8 +29,15 @@ import logging
 import shlex
 import sys
 from pathlib import Path
+from typing import Any
 
-from vla_robust.config import EpisodeList, RunConfig, load_episode_list, load_run_config
+from vla_robust.config import (
+    AugmentConfig,
+    EpisodeList,
+    RunConfig,
+    load_episode_list,
+    load_run_config,
+)
 
 logger = logging.getLogger("train")
 
@@ -74,6 +82,44 @@ def build_train_args(cfg: RunConfig, episodes: list[int]) -> list[str]:
     ]
 
 
+def build_resume_args(cfg: RunConfig) -> list[str]:
+    """Flags that continue a run. All settings come from the checkpoint's own train_config.json."""
+    config = cfg.output_dir / "checkpoints" / "last" / "pretrained_model" / "train_config.json"
+    if not config.is_file():
+        raise FileNotFoundError(f"nothing to resume: {config} not found")
+    return ["--resume=true", f"--config_path={config}"]
+
+
+def install_augmentation_hook(augment: AugmentConfig) -> None:
+    """Make LeRobot train on augmented images, without changing LeRobot's code.
+
+    `lerobot_train.train()` calls `make_train_eval_datasets(cfg)` to create its datasets. Python
+    looks that name up in the `lerobot_train` module each time it is called, so replacing it there
+    makes LeRobot call our version, which wraps the training dataset and changes nothing else.
+
+    It must be replaced in `lerobot_train`, where it is used, and not in `lerobot.datasets`, where
+    it is defined: `from lerobot.datasets import ...` already gave `lerobot_train` its own copy of
+    the name.
+    """
+    from lerobot.scripts import lerobot_train
+
+    from vla_robust.augment.wrapper import AgentviewAugmentedDataset
+
+    # If LeRobot renames the function, stop here instead of training without augmentation.
+    original = getattr(lerobot_train, "make_train_eval_datasets", None)
+    if original is None:
+        raise RuntimeError("lerobot_train.make_train_eval_datasets is gone; update this hook")
+
+    def make_augmented_datasets(train_cfg: Any) -> tuple[Any, Any]:
+        if train_cfg.dataset.image_transforms.enable:
+            raise ValueError("LeRobot's image_transforms are on; images would be augmented twice")
+        train_dataset, eval_dataset = original(train_cfg)
+        logging.info("Augmentation hook active: %s", augment)
+        return AgentviewAugmentedDataset(train_dataset, augment), eval_dataset
+
+    lerobot_train.make_train_eval_datasets = make_augmented_datasets
+
+
 def format_command(args: list[str]) -> str:
     """Format the command for reading: one flag per line, with the episode list shortened."""
     lines = ["lerobot-train"]
@@ -97,12 +143,16 @@ def log_run(cfg: RunConfig, episode_list: EpisodeList) -> None:
         cfg.batch_size,
         episode_list.epochs(cfg.steps, cfg.batch_size),
     )
+    # Not a lerobot-train flag, so the printed command can't show it.
+    augmented = cfg.augment is not None and cfg.augment.enabled
+    logger.info("Augmentation: %s", "on (agentview only)" if augmented else "off")
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--run", type=Path, required=True, help="run config, configs/runs/*.yaml")
     parser.add_argument("--dry-run", action="store_true", help="print the command, don't train")
+    parser.add_argument("--resume", action="store_true", help="continue from the last checkpoint")
     return parser.parse_args(argv)
 
 
@@ -112,22 +162,28 @@ def main(argv: list[str] | None = None) -> int:
     try:
         cfg = load_run_config(args.run)
         episode_list = load_episode_list(cfg.episodes_file, cfg)
+        if args.resume:
+            train_args = build_resume_args(cfg)
+        else:
+            train_args = build_train_args(cfg, episode_list.episodes)
     except (FileNotFoundError, ValueError) as err:
         logger.error("%s", err)
         return 1
 
-    train_args = build_train_args(cfg, episode_list.episodes)
     log_run(cfg, episode_list)
     print(format_command(train_args), flush=True)
     if args.dry_run:
         return 0
-    if cfg.output_dir.exists():
-        # LeRobot refuses too, but only after a minute of imports.
-        logger.error("%s already exists; move it away or rename the run", cfg.output_dir)
+    if cfg.output_dir.exists() and not args.resume:
+        # LeRobot refuses too, but only after its slow imports.
+        logger.error("%s already exists; pass --resume or move it away", cfg.output_dir)
         return 1
 
     # Imported late so that --dry-run and the tests don't wait for PyTorch.
     from lerobot.scripts.lerobot_train import main as lerobot_train_main
+
+    if cfg.augment is not None:
+        install_augmentation_hook(cfg.augment)
 
     # LeRobot reads its flags from sys.argv, so present ours as if typed on the command line.
     sys.argv = ["lerobot-train", *train_args]

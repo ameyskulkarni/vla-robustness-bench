@@ -21,7 +21,39 @@ import yaml
 
 @dataclass(frozen=True)
 class AugmentConfig:
-    """Agentview augmentation settings. Phase 5 adds the fields; Run A has no ``augment`` block."""
+    """How strongly to change the agentview image during training (the ``augment`` block).
+
+    Attributes:
+        enabled: False keeps the block but changes nothing. Useful to check that the wrapper
+            itself has no effect on training.
+        camera_key: The one camera to augment, by its name in the dataset (before renaming).
+        crop_scale: Random crop covers this range of the image area: (smallest, largest).
+        crop_ratio: Range of the crop's width / height. Near 1 avoids stretching objects.
+        perspective_distortion: 0 is no tilt, 1 is the strongest.
+        perspective_p: Probability of applying the perspective warp to a sample.
+        rotation_degrees: Rotate by a random angle in [-value, +value].
+        brightness: Multiply by a random factor in [1 - value, 1 + value]. Same for contrast
+            and saturation.
+        contrast: See brightness.
+        saturation: See brightness.
+        hue: Shift the hue by a random amount in [-value, +value]; 0.5 is half the color wheel.
+        noise_std: Standard deviation of the Gaussian noise, for pixels in [0, 1].
+        view_dropout_p: Probability of replacing the whole image with black.
+    """
+
+    enabled: bool
+    camera_key: str
+    crop_scale: tuple[float, float]
+    crop_ratio: tuple[float, float]
+    perspective_distortion: float
+    perspective_p: float
+    rotation_degrees: float
+    brightness: float
+    contrast: float
+    saturation: float
+    hue: float
+    noise_std: float
+    view_dropout_p: float
 
 
 @dataclass(frozen=True)
@@ -67,6 +99,20 @@ class RunConfig:
 # YAML type expected for each field. YAML has no path type, so paths arrive as strings.
 _INT_FIELDS = ("seed", "steps", "batch_size", "save_freq", "log_freq")
 _PATH_FIELDS = ("episodes_file", "output_root")
+# Allowed (lowest, highest) value of each augmentation setting. The limits are what torchvision
+# accepts, or beyond any useful strength; they catch typos such as 15 for 0.15.
+_AUGMENT_RANGES = {
+    "perspective_distortion": (0.0, 1.0),
+    "perspective_p": (0.0, 1.0),
+    "rotation_degrees": (0.0, 180.0),
+    "brightness": (0.0, 1.0),
+    "contrast": (0.0, 1.0),
+    "saturation": (0.0, 1.0),
+    "hue": (0.0, 0.5),
+    "noise_std": (0.0, 1.0),
+    "view_dropout_p": (0.0, 1.0),
+}
+_AUGMENT_PAIRS = {"crop_scale": (0.01, 1.0), "crop_ratio": (0.1, 10.0)}
 _STR_FIELDS = ("name", "policy_path", "policy_revision", "dataset_repo_id", "dataset_revision")
 
 
@@ -82,16 +128,7 @@ def load_run_config(path: Path) -> RunConfig:
     if not isinstance(raw, dict):
         raise ValueError(f"{path}: expected 'key: value' lines at the top level")
 
-    known = {f.name for f in fields(RunConfig)}
-    unknown = sorted(str(key) for key in raw.keys() - known)
-    if unknown:
-        raise ValueError(f"{path}: unknown keys {unknown}. Known keys: {sorted(known)}")
-    missing = sorted(known - {"augment"} - raw.keys())
-    if missing:
-        raise ValueError(f"{path}: missing keys {missing}")
-    if raw.get("augment") is not None:
-        # Without this, a Run B config used before Phase 5 would quietly train a second baseline.
-        raise ValueError(f"{path}: 'augment' is not implemented yet (Phase 5)")
+    _check_keys(raw, RunConfig, str(path), optional={"augment"})
 
     values: dict[str, Any] = {}
     for key in _INT_FIELDS:
@@ -100,7 +137,57 @@ def load_run_config(path: Path) -> RunConfig:
         values[key] = _check_str(raw[key], f"{path}: {key}")
     for key in _PATH_FIELDS:
         values[key] = Path(_check_str(raw[key], f"{path}: {key}"))
+    if "augment" in raw:
+        values["augment"] = _parse_augment(raw["augment"], f"{path}: augment")
     return RunConfig(**values)
+
+
+def _parse_augment(raw: object, where: str) -> AugmentConfig:
+    """Validate the ``augment`` block. Like the top level, every key is required."""
+    if not isinstance(raw, dict):
+        # Also catches `augment:` with nothing under it, which would otherwise mean "no
+        # augmentation" and quietly train a second baseline.
+        raise ValueError(f"{where} must be a block of 'key: value' lines, got {raw!r}")
+    _check_keys(raw, AugmentConfig, where)
+    if not isinstance(raw["enabled"], bool):
+        raise ValueError(f"{where}.enabled must be true or false, got {raw['enabled']!r}")
+
+    values: dict[str, Any] = {
+        "enabled": raw["enabled"],
+        "camera_key": _check_str(raw["camera_key"], f"{where}.camera_key"),
+    }
+    for key, (low, high) in _AUGMENT_RANGES.items():
+        values[key] = _check_number(raw[key], f"{where}.{key}", low, high)
+    for key, (low, high) in _AUGMENT_PAIRS.items():
+        pair = raw[key]
+        if not isinstance(pair, list) or len(pair) != 2:
+            raise ValueError(f"{where}.{key} must be [smallest, largest], got {pair!r}")
+        first, second = (_check_number(v, f"{where}.{key}", low, high) for v in pair)
+        if first > second:
+            raise ValueError(f"{where}.{key} must be [smallest, largest], got {pair!r}")
+        values[key] = (first, second)
+    return AugmentConfig(**values)
+
+
+def _check_keys(
+    raw: dict[Any, Any], cls: type, where: str, optional: frozenset[str] | set[str] = frozenset()
+) -> None:
+    """Raise unless ``raw`` has exactly the fields of the dataclass ``cls``."""
+    known = {f.name for f in fields(cls)}
+    unknown = sorted(str(key) for key in raw.keys() - known)
+    if unknown:
+        raise ValueError(f"{where}: unknown keys {unknown}. Known keys: {sorted(known)}")
+    missing = sorted(known - optional - raw.keys())
+    if missing:
+        raise ValueError(f"{where}: missing keys {missing}")
+
+
+def _check_number(value: object, where: str, low: float, high: float) -> float:
+    if not isinstance(value, int | float) or isinstance(value, bool):
+        raise ValueError(f"{where} must be a number, got {value!r}")
+    if not low <= value <= high:
+        raise ValueError(f"{where} must be between {low} and {high}, got {value}")
+    return float(value)
 
 
 def _check_int(value: object, where: str, minimum: int) -> int:

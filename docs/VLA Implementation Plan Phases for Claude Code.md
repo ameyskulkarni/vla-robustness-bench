@@ -597,6 +597,124 @@ grep -i "trainable\|num_learnable" outputs/logs/run_a.log    # check the paramet
 tail -f outputs/logs/run_a.log                                # loss should fall in the first 1k steps
 ```
 
+### What these commands do and why
+
+Facts below were checked against the pinned LeRobot commit (`09227cf`) and with 60-step test runs on this machine (2026-12-19).
+
+#### The big picture
+
+```text
+configs/runs/run_a_baseline.yaml ─┐
+                                  ├─> scripts/train.py ─> lerobot-train ─> outputs/train/run_a/checkpoints/
+configs/data/spatial_episodes.json┘
+```
+
+You write down *what* to train in a config file. `train.py` translates it into `lerobot-train` flags. LeRobot does the training. Nothing about the experiment lives in your shell history or in edited code.
+
+#### Command 1: `select_episodes.py`
+
+`lerobot/libero` mixes all four LIBERO suites, and nothing in it says "this episode is Spatial". The script works that out in three steps:
+
+1. Ask LIBERO for the 10 task sentences of `libero_spatial`.
+2. Look up each sentence in the dataset's `meta/tasks.parquet`. This gives its `task_index`.
+3. Read the `episode_index` and `task_index` columns of every frame, and keep the episodes whose task is one of the 10.
+
+Result: **432 episodes, 52,970 frames**, 35 to 47 episodes per task. The JSON is committed, so Runs A and B train on exactly the same demonstrations. It also stores the dataset revision, and `train.py` refuses to use the list with any other revision, because episode 1300 could be a different demonstration there.
+
+#### Command 2: the dry run, flag by flag
+
+`--dry-run` prints the command and stops. Read it before every long run: a wrong flag costs a minute now or a night later.
+
+| Flag | Meaning | Why this value |
+| --- | --- | --- |
+| `--policy.path=lerobot/smolvla_base` | Start from the pretrained model | Fine-tuning needs far less data than training from scratch |
+| `--policy.pretrained_revision`, `--dataset.revision` | Exact Hugging Face commits | A later upload can't change your experiment |
+| `--policy.input_features=null` | Take the input list from the dataset | `smolvla_base` declares a 6-dim state and 3 cameras, LIBERO has 8 and 2. Without this, training runs but `lerobot-eval` rejects the checkpoint |
+| `--policy.device=cuda` | Train on the GPU | |
+| `--policy.push_to_hub=false` | Keep checkpoints on this machine | |
+| `--dataset.episodes=[1261,...,1692]` | Use only these episodes | The Spatial suite |
+| `--rename_map` | LIBERO camera names → SmolVLA's names | Same map as in `eval.sh`; training and evaluation must agree |
+| `--seed=1000` | Fixes the data order and the flow-matching noise | Runs A and B see the same frames in the same order |
+| `--steps=30000` | Number of optimizer updates | See "Why 30,000 steps" |
+| `--batch_size=32` | Frames per update | Fits easily in memory, speed measured in Phase 1 |
+| `--accelerator.mixed_precision=bf16` | fp32 weights, bf16 math | See "Precision" in the concepts above |
+| `--save_freq=5000` | Save a checkpoint every 5,000 steps | A crash costs at most about 45 minutes |
+| `--log_freq=100` | One log line every 100 steps | |
+| `--trackio.enable=false` | No experiment tracker | The log file is enough |
+
+#### Why 30,000 steps
+
+- **Time:** at about 0.54 s per step, 30,000 steps take about 4.6 hours.
+- **Epochs:** 30,000 steps × 32 frames = 960,000 samples. Divided by 52,970 frames, the model sees each frame about 18 times.
+- **Learning rate:** SmolVLA's schedule is built for 30,000 steps. The rate climbs to 1e-4 over the first 1,000 steps (warmup, so early large gradients don't wreck the pretrained weights), then falls along a cosine curve to 2.5e-6 (small, careful steps at the end). A shorter run would be rescaled automatically; 30,000 runs it as designed.
+
+#### Command 3: the launch line, piece by piece
+
+```bash
+nohup python scripts/train.py --run ... > outputs/logs/run_a.log 2>&1 &
+```
+
+| Piece | Meaning |
+| --- | --- |
+| `nohup` | Keep running when the terminal closes |
+| `> file` | Write normal output to the file. `>>`, which `make train` uses, appends instead of overwriting |
+| `2>&1` | Send error output to the same place. Python logs to the error stream, so without this the log would be almost empty |
+| `&` | Run in the background and give you the prompt back |
+
+It keeps running if you close the terminal, but not if the computer sleeps, reboots or loses power.
+
+#### What is trained and what is frozen
+
+| Part | Parameters | Trained? |
+| --- | --- | --- |
+| Vision-language model (reads images and the instruction) | about 350M | No, frozen |
+| Action expert and projection layers (turn that into actions) | 99.9M | Yes |
+| Total | 450M | 22% is trained |
+
+The log line `num_learnable_params=99880992 (100M)` confirms it. If it said 450M or 0, the config would be wrong: stop the run.
+
+Keep this in mind for Run B: with a frozen vision encoder, augmentation can't change how the model *sees*. It can only teach the action expert to cope with what the encoder outputs.
+
+#### Reading the log
+
+Phase 1's "Reading the training log" explains every field. During Run A, check:
+
+| Check | Healthy | Worry if |
+| --- | --- | --- |
+| `loss` | Falls quickly at first, then slowly, with noise | It rises steadily or is `nan` |
+| `grdn` | Settles at a small number | It jumps to hundreds or `nan` |
+| `step_s` | about 0.54–0.6 s | Much higher: something else is using the GPU |
+| `data_s` | about 0.001 s | Close to `updt_s`: the CPU can't keep up |
+| `nvidia-smi` | about 9.5 GB in total, including about 1.4 GB for the desktop | Near 24 GB |
+
+Hours left = steps left × `step_s` / 3600.
+
+#### What a checkpoint contains
+
+```text
+outputs/train/run_a/checkpoints/
+├── 005000/
+│   ├── pretrained_model/    # for evaluation: weights, config, normalization statistics
+│   └── training_state/      # for resuming: optimizer, learning-rate schedule, random state, step
+├── ...
+├── 030000/
+└── last -> 030000           # link to the newest one
+```
+
+`eval.sh` needs `pretrained_model/`. The normalization statistics travel with the weights because the model predicts *normalized* actions: un-normalizing them with other numbers would move the arm by wrong amounts. Each checkpoint is about 1.26 GB, so a run needs 7.6 GB.
+
+#### If the run crashes
+
+```bash
+make resume RUN=a
+```
+
+This continues from `last`. It was tested by stopping at step 30 of 60: the resumed run's losses were identical to the uninterrupted run's.
+
+#### Why your own baseline?
+
+The public checkpoint was trained on all four suites with its whole network unfrozen, under a different recipe. If Run B beat or lost to it, you couldn't say why. Run A differs from Run B in exactly one thing, the augmentation, so any difference between them can be put down to it (and to chance, which Phase 6 handles).
+
 **Files to create**
 
 | File | What it does |
@@ -635,8 +753,8 @@ tail -f outputs/logs/run_a.log                                # loss should fall
 - **Why agentview only.** The wrist camera moves with the gripper, so a scene-camera shift does not affect it. Augmenting only the third-person view targets the failure.
 - **View dropout.** With probability about 0.15, blank the agentview image so the policy also learns to act from the wrist camera when the scene view is unreliable.
 - **Too strong is harmful.** If the target object often leaves the frame, labels stop matching images and clean success drops. You check this by looking at a grid of augmented frames.
-- **Tensor conventions.** LeRobot gives images as float32 `(C, H, W)` in \[0, 1\] per sample (a leading time dimension may appear if more than one observation step is used). Your transform must keep shape, dtype and range.
-- **Hooking without forking.** LeRobot applies one transform to every camera, so it cannot target a single camera. You wrap the training dataset so `__getitem__` augments only `observation.images.image`. The hook lives in one small function in `train.py`.
+- **Tensor conventions.** During training, LeRobot's dataset yields images as uint8 in \[0, 255\] with shape `(1, C, H, W)` (a time dimension of 1). The transforms need float32 in \[0, 1\], so the wrapper converts there and back. Shape, dtype and range must come out as they went in.
+- **Hooking without forking.** LeRobot applies one transform to every camera, so it cannot target a single camera. You wrap the training dataset so that reading a sample (`__getitem__`) or a batch (`__getitems__`) augments only `observation.images.image`. The hook lives in one small function in `train.py`.
 
 **Augmentation settings (from the project plan)**
 
@@ -656,21 +774,107 @@ conda activate vla
 pytest tests/test_augment.py -v
 
 # Look at what the model will see (writes results/figures/augment_grid.png)
-python scripts/preview_augment.py --run configs/runs/run_b_augment.yaml --n 32
+python scripts/preview_augment.py --run configs/runs/run_b_augment.yaml --n 32   # or: make preview
 
 # Confirm only the augment block differs from Run A
 diff configs/runs/run_a_baseline.yaml configs/runs/run_b_augment.yaml
 python scripts/train.py --run configs/runs/run_b_augment.yaml --dry-run
 
-# Launch when Run A has finished (or alongside if memory allows)
-nohup python scripts/train.py --run configs/runs/run_b_augment.yaml > outputs/logs/run_b.log 2>&1 &
+# Launch. Pick one:
+make train-ab          # Run A, then Run B, unattended overnight (about 9-10 h)
+make train RUN=b       # only Run B, if Run A has already been trained
 ```
+
+### What these commands do and why
+
+#### The idea in one example
+
+In every training image the camera stands in the same spot. The policy can therefore learn a shortcut: "when the bowl is at pixel (120, 90), reach 30 cm forward". Move the camera and the bowl appears at (150, 70), but the shortcut still points to the old place. If training images are shifted, tilted and recolored at random, the shortcut stops working *during training*, and the policy has to use relations that survive, such as where the bowl is compared with the gripper.
+
+#### How a training image travels
+
+```text
+video file
+  └─ LeRobotDataset            decodes a frame: uint8, (1, 3, 256, 256)
+      └─ AgentviewAugmentedDataset            <- your code, runs in 4 CPU worker processes
+          ├─ agentview: crop → perspective → rotation → color → noise → maybe black
+          └─ wrist, state, actions, instruction: untouched
+              └─ batch of 32 ─> GPU ─> rename map, normalize, resize to 512 ─> SmolVLA
+```
+
+Each time a frame is used it gets new random values, so over 18 epochs the policy sees about 18 versions of it. Nothing is stored on disk. Evaluation never goes through this path, so the test images stay untouched.
+
+The action labels don't change. Only the picture is warped; the demonstrated motion is still the right one, as long as the important objects stay in view.
+
+#### The files, in reading order
+
+1. **`AugmentConfig` in `config.py`:** every strength, with its meaning. Loading checks ranges, so `15` typed for `0.15` fails immediately.
+2. **`augment/camera.py`:** the torchvision pipeline. The order copies a real camera: position (geometry), light (color), sensor (noise).
+3. **`augment/view_dropout.py`:** black image with probability 0.15.
+4. **`augment/wrapper.py`:** applies both to one camera and passes everything else through.
+5. **`install_augmentation_hook` in `train.py`:** gets the wrapper into LeRobot.
+
+#### Three traps this code avoids
+
+**1. The batch method.** PyTorch's data loader prefers a method called `__getitems__` (a whole batch) over `__getitem__` (one sample). LeRobot's dataset has one. A wrapper that only changes `__getitem__` and forwards the rest would hand the loader LeRobot's own `__getitems__`: no error, no augmentation, and Run B would be a second baseline. The wrapper defines both, and a test reads batches through a real data loader to prove it.
+
+**2. Where to put the hook.** `lerobot_train.py` contains `from lerobot.datasets import make_train_eval_datasets`. That line gives `lerobot_train` its own name for the function. Replacing the original in `lerobot.datasets` would change nothing; the hook must replace the name in `lerobot_train`, where it is used. Replacing a function at run time is called *monkey-patching*. It depends on LeRobot's internals, which is one more reason the LeRobot commit is pinned. If the function disappears in a later version, the hook stops with an error.
+
+**3. Randomness in worker processes.** Four processes augment in parallel. If all started from the same random state, they would repeat each other's "random" values. PyTorch seeds each worker with base seed + worker number, and the base seed comes from the run's `seed`. The code relies on that and creates no generator of its own.
+
+#### Command by command
+
+**`pytest tests/test_augment.py -v`** checks the rules the code promises: same shape, type and value range; same seed gives the same result; the wrist image never changes; the dropout rate is right; `enabled: false` changes nothing.
+
+**`preview_augment.py`** draws 32 random training frames as original, augmented and wrist, using the same wrapper as training. Ask of each augmented image: *could I still do the task from this picture?* If the bowl or plate is often missing, lower `crop_scale`'s strength (for example `[0.9, 1.0]`), `perspective_distortion` or `rotation_degrees`, and write down why in the learning log. Black corners are normal: they are areas the warped picture doesn't cover. About 15% should be fully black; in 32 frames, anything from 1 to 9 is ordinary chance.
+
+**`diff run_a run_b`** is the controlled experiment in one command. Apart from comments, only the name and the `augment` block differ. A test checks this too.
+
+**`train.py --run run_b --dry-run`** prints the same command as Run A except for the name, plus the line `Augmentation: on (agentview only)`. The augmentation is not a LeRobot flag, so it can't appear in the command itself.
+
+**`make train-ab`** trains Run A and then Run B, unattended: about 4.6 hours each, 9–10 hours together. They run one after the other because the GPU is the bottleneck: two runs at once would share it, each at roughly half speed, with nothing gained and a risk of running out of memory. If Run A fails, Run B still starts. If Run A has already been trained, use `make train RUN=b`.
+
+#### Checking Run B in the first minutes
+
+```bash
+grep -E "hook active|num_learnable" outputs/logs/run_b.log
+```
+
+- `Augmentation hook active: AugmentConfig(enabled=True, ...` must be there. Without it you are training a second baseline: stop the run.
+- `num_learnable_params` must be the same 99,880,992 as Run A.
+- `data_s` should stay near 0.001 s. The CPU workers have time to spare, so augmentation costs no training time.
+
+Measured with 60-step runs:
+
+| Run | Loss at step 10 / 30 / 60 | `step_s` |
+| --- | --- | --- |
+| Run A | 1.774 / 1.087 / 1.055 | 0.54 s |
+| Run B with `enabled: false` | 1.774 / 1.087 / 1.055 | 0.56 s |
+| Run B | 1.780 / 1.093 / 1.060 | 0.56 s |
+
+The middle row is the important one: the wrapper by itself changes nothing, so any difference between A and B comes from the augmented images. Run B's loss is slightly higher because its task is harder: the images vary and some are black. Loss is measured on *its own* training images, so it can't tell you which model is better. Only Phase 6 can.
+
+If Run B crashes, use `make resume RUN=b`, never plain `lerobot-train --resume`, which would finish the run without augmentation.
+
+#### What the augmentation covers, and what it doesn't
+
+The 376 test variants change one thing each (counted from the variant names; success is the public checkpoint's Phase 3 result):
+
+| Test shift | Variants | Public checkpoint | Imitated by |
+| --- | --- | --- | --- |
+| Camera orbits the scene | 238 | 35% | Perspective, partly; parallax and occlusion can't be imitated in 2D |
+| Camera turns in place | 62 | 19% | Rotation, perspective, crop |
+| Camera moves farther away (1.15–2×) | 76 | 11% | **Nothing.** The crop only zooms in; these variants make the scene smaller |
+
+Color jitter and noise match other LIBERO-Plus categories (light, sensor noise), which this version doesn't evaluate. View dropout helps with any agentview shift, because it trains the fallback to the wrist camera.
+
+This gives you predictions to test in Phase 6: Run B should gain least on the "farther away" variants, unless view dropout does most of the work.
 
 **Files to create**
 
 | File | What it does |
 | --- | --- |
-| `src/vla_robust/augment/camera.py` | `CameraAugment(cfg: AugmentConfig)`: a `torchvision.transforms.v2` pipeline built from the config (geometric then photometric then noise). Takes an optional `torch.Generator` for reproducibility. Docstring states the input and output shape and range |
+| `src/vla_robust/augment/camera.py` | `CameraAugment(cfg: AugmentConfig)`: a `torchvision.transforms.v2` pipeline built from the config (geometric then photometric then noise). Uses PyTorch's global random state, which the data loader seeds per worker. Docstring states the input and output shape and range |
 | `src/vla_robust/augment/view_dropout.py` | `ViewDropout(p)`: returns zeros with probability p, else the input unchanged |
 | `src/vla_robust/augment/wrapper.py` | `AgentviewAugmentedDataset`: wraps a LeRobot dataset, applies `CameraAugment` then `ViewDropout` to one camera key from config, and delegates every other attribute (`meta`, `features`, `__len__`) to the wrapped dataset |
 | `config.py` (update) | Fill in `AugmentConfig` with the fields in the table above plus `camera_key` and `enabled` |
@@ -702,7 +906,7 @@ nohup python scripts/train.py --run configs/runs/run_b_augment.yaml > outputs/lo
 
 - **Same episodes for every model.** Same seed, same subset file, same `n_action_steps`, `--env.init_states=true`. Then a difference between A and B comes from training, not from luck in which episodes were drawn.
 - **Reading overlapping intervals.** If the Wilson intervals of A and B overlap a lot, you have not shown a difference. Say so rather than over-claiming.
-- **Difficulty level as shift size.** LIBERO-Plus difficulty levels 1–5 stand in for how far the camera moved. A line per model over levels 1–5 is the strongest single figure.
+- **Difficulty level is not shift size.** LIBERO-Plus levels 1–5 count how many of its four reference models failed a variant, not how far the camera moved. A line per model over levels 1–5 is still the main figure, but label it "difficulty level".
 - **Failure analysis.** Success rates say how often; videos say why. If B's failures move away from "reached for the wrong place" toward grasp errors, that supports the claim that augmentation fixed perception.
 - **The trade-off check.** Robustness that costs a lot of clean success is not a free win. Report the clean number honestly.
 
@@ -729,6 +933,87 @@ python scripts/sample_failures.py --runs run_a run_b --n 15 --seed 0 --out resul
 # open the listed videos, fill in the label column, then:
 python scripts/summarize.py --failures results/failure_labels.csv
 ```
+
+### What these commands do and why
+
+The scripts marked "to build" in this phase don't exist yet. This section explains what they will do, so you can follow the results when they run.
+
+#### The experiment in one table
+
+| | Clean Spatial (200 episodes) | Camera shifts (376 variants) |
+| --- | --- | --- |
+| Run A | Can the baseline do the tasks at all? | How far does it fall when the camera moves? |
+| Run B | What did augmentation cost? | What did augmentation gain? |
+
+The result of the project is the right column, B minus A. The left column keeps it honest: a model that gained robustness by getting worse at the normal task is a trade, not a win.
+
+#### Commands 1–4: four evaluations
+
+```bash
+A=outputs/train/run_a/checkpoints/last/pretrained_model
+```
+
+This stores a path in a shell variable; `$A` inserts it. `last` is a link to the newest checkpoint. Check that it points to the final one with `readlink outputs/train/run_a/checkpoints/last` (it should say `030000`), because after a crash it points to an earlier one.
+
+Why two conda envs? Clean Spatial needs the original LIBERO (`vla`), the camera variants need LIBERO-Plus (`vla-plus`). Both install a package called `libero`, so one env can hold only one. `eval.sh` checks and refuses to run in the wrong one.
+
+Each evaluation writes `eval_info.json` (results), `eval_run.txt` (exact command and commits), `eval.log` and `videos/`. The public checkpoint took 15 minutes for clean and 53 for camera. Failures take longest because they run all 280 steps, so a weaker model needs more time. Evaluation uses about 2 GB of GPU memory.
+
+Use the *final* checkpoint of both runs. Trying several checkpoints and reporting the best would be choosing on the test set, which makes results look better than they are.
+
+#### Decide first: the instruction text
+
+LIBERO-Plus adds a code such as `view 0 0 100 2 352 initstate 0` to each camera variant's instruction, and LeRobot passes it to the policy. So the camera score mixes a moved camera with strange text. A check on every 6th variant (63 variants, public checkpoint, 2026-12-19):
+
+| Instruction | Success |
+| --- | --- |
+| With the added code (as in Phase 3) | 18/63 (29%) |
+| Code removed | 32/63 (51%) |
+
+The comparison of A and B is fair either way, because both read the same text. But the size of the "camera" drop is not clean. Settle this before the four evaluations, and score all models, the public one included, the same way.
+
+#### Command 5: `summarize.py`
+
+Turns the raw JSON files into one CSV: one row per run, bench and group (overall and each difficulty level), with count, success rate and 95% Wilson interval. It stops if any variant is missing or if its interval differs from the one LeRobot computed.
+
+#### Reading the numbers
+
+- **An interval is the range of true success rates that fit what you saw.** With 376 variants its half-width is about ±5 points, with 200 episodes about ±5 to ±7. With the 22 variants of level 5 it is about ±20, so single levels can't support strong claims.
+- **If A's and B's intervals don't overlap**, the difference is very unlikely to be luck.
+- **If they overlap a lot**, you have not shown a difference. That is not the same as showing there is none.
+- **If they overlap a little**, remember both models ran the *same* variants, which carries more information than two separate intervals. `docs/VLA Learning 4 LIBERO-Plus.md` describes the test for this case (McNemar).
+- **The intervals cover luck in the evaluation, not luck in training.** With one training seed per run, a different seed might shift both results by a few points. State this as a limitation.
+
+#### Command 6: `plot_results.py` (to build)
+
+Draws success against difficulty level, one line per model with error bars, and a dashed line for each model's clean success. Look at the gap between the dashed line and the solid line (what the camera shift costs) and at the distance between the two models' solid lines (what augmentation gained).
+
+Be careful with the x-axis. A level says how many of LIBERO-Plus's four reference models *failed* the variant, not how far the camera moved. The public checkpoint's success was flat across levels (27, 25, 26, 35 and 36%). Label the axis "difficulty level", not "shift size".
+
+#### Commands 7–8: labelling failures
+
+`sample_failures.py` (to build) picks 15 random failed camera episodes per run and lists their videos. Random and seeded, so you can't pick convincing examples without noticing. Watch each video and choose one label:
+
+| Label | What you see | What it suggests |
+| --- | --- | --- |
+| `mislocalized` | The gripper closes next to the bowl | Perception: the model is wrong about *where* |
+| `grasp_drop` | Right place, but the bowl slips or falls | Motor control: perception was good enough |
+| `wrong_object` | It goes for another object | Perception or language |
+| `timeout` | It hesitates or wanders for all 280 steps | The input looks unfamiliar |
+| `other` | Anything else | |
+
+If your fix works for the reason you think, B should have a smaller *share* of `mislocalized` than A. With 15 videos per run this is a hint, not a proof.
+
+Camera evaluations save a video of every episode. Clean ones save only the first 10 of each task's 20.
+
+#### Possible outcomes
+
+| Camera success | Clean success | Conclusion |
+| --- | --- | --- |
+| B clearly higher | About equal | The augmentation works |
+| B clearly higher | B clearly lower | A trade-off; report both numbers |
+| Intervals overlap | About equal | No effect shown. The frozen vision encoder is a likely reason; Run C would test it |
+| B lower | B lower | The augmentation is probably too strong; look at the preview grid again |
 
 **Files to create**
 
@@ -782,6 +1067,54 @@ git push && git push --tags
 ```
 
 Optional, the learner's call: push the Run B checkpoint to the Hugging Face Hub (`--policy.repo_id` or `hf upload`) and link it from the README. Making the GitHub repo public is done by the learner in the repo settings.
+
+### What these commands do and why
+
+`make_gif.py` doesn't exist yet; this phase builds it.
+
+#### Command 1: the side-by-side GIF
+
+One picture of the same scene, baseline failing on the left and augmented model succeeding on the right, explains the project faster than any table. Both videos must show the same `--task-id`, so the camera shift, the scene and the starting position are identical and only the model differs.
+
+It is still one example, chosen because it looks good. Say so in the caption, and let the table carry the claim.
+
+Why a GIF and not the `.mp4`? GitHub plays GIFs inside a README. Why under 5 MB? Large files make the page slow, and the repo's pre-commit hook blocks them.
+
+#### Command 2: `make lint test`
+
+The last check before others see the code. `lint` looks for style problems and type errors without running anything; `test` runs the unit tests. Neither needs a GPU, so anyone who clones the repo can do this first.
+
+#### Commands 3–5: commit, tag, push
+
+| Command | What it does |
+| --- | --- |
+| `git add . && git commit` | Records the final state. Run `git status` first: `add .` takes everything that isn't ignored |
+| `git tag -a v1.0 -m "..."` | Gives this exact commit a permanent name. `-a` stores a message, author and date with it |
+| `git push` | Uploads commits. Tags are **not** included |
+| `git push --tags` | Uploads the tags |
+
+A branch moves with every new commit; a tag stays. When the README says "results from v1.0", a reader can get exactly that code with `git checkout v1.0`, even years later.
+
+#### Can someone else repeat it?
+
+A result depends on more than your code. Each part needs a fixed version in the README:
+
+| Part | Fixed by |
+| --- | --- |
+| Your code and configs | The `v1.0` tag |
+| LeRobot, LIBERO-Plus | Commit hashes |
+| Dataset, base model | Hugging Face revisions in `configs/runs/*.yaml` |
+| Training episodes, test variants | `configs/data/spatial_episodes.json`, `configs/eval/camera_subset.json` |
+| Randomness | `seed: 1000` in configs and in `eval.sh` |
+| Python packages | PyTorch version and CUDA build |
+
+Even then, another GPU model can give slightly different numbers, because floating-point operations may run in another order. The results should agree within the confidence intervals, not digit by digit.
+
+The real test is a fresh clone: follow your own README in a new folder and see where you get stuck. Steps you know by heart are the ones usually missing.
+
+#### Writing the limitations
+
+State them before a reader finds them: one suite, one training seed, 2D warps that can't show parallax, no augmentation that imitates a camera farther away, and the instruction-text issue with however you resolved it. A limitation you name is a known boundary; one the reader discovers makes them doubt the rest.
 
 **Files to create**
 
