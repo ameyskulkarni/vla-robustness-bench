@@ -15,10 +15,9 @@
 # Everything below that affects scores is fixed here, so two runs differ only by --policy.
 # Change a setting here (and re-evaluate every model), never per run.
 #
-# Known caveat: LeRobot passes LIBERO-Plus's task.language to the policy unchanged, and for camera
-# variants it ends with the perturbation code (e.g. "... on the plate view 0 0 100 2 352
-# initstate 0"). Every model sees the same text, so comparisons stay fair, but absolute camera
-# scores mix a camera shift with an unusual instruction.
+# Instructions: LIBERO-Plus puts the perturbation code into a camera variant's instruction (e.g.
+# "... on the plate view 0 0 100 2 352 initstate 0"). --bench camera removes it, so that the score
+# measures the camera shift alone. See src/vla_robust/eval/instructions.py.
 
 set -euo pipefail
 
@@ -88,6 +87,7 @@ if [[ "${bench}" == "clean" ]]; then
   n_tasks="${limit:-${CLEAN_TASKS}}"
   (( n_tasks <= CLEAN_TASKS )) || die "--limit ${n_tasks} exceeds the ${CLEAN_TASKS} clean tasks"
   task_ids="[$(seq -s, 0 $((n_tasks - 1)))]"
+  eval_program=(lerobot-eval)
   env_args=(--env.type=libero --env.task=libero_spatial)
   n_episodes="${CLEAN_EPISODES}"
   libero_plus_commit="n/a"
@@ -116,12 +116,13 @@ if limit:
 print("[" + ",".join(map(str, ids)) + "]")
 EOF
 )" || die "camera subset check failed (see message above)"
+  eval_program=(python "${REPO_ROOT}/scripts/lerobot_eval_clean_text.py")
   env_args=(--env.type=libero_plus --env.task=libero_spatial)
   n_episodes="${CAMERA_EPISODES}"
 fi
 
 cmd=(
-  lerobot-eval
+  "${eval_program[@]}"
   --policy.path="${policy}"
   --policy.n_action_steps="${N_ACTION_STEPS}"
   --policy.device=cuda

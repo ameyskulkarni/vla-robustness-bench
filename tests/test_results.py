@@ -9,6 +9,8 @@ from typing import Any
 import pytest
 
 from vla_robust.analysis.results import (
+    compare_paired,
+    headline_markdown,
     load_eval,
     missing_task_ids,
     read_reported_overall,
@@ -18,14 +20,21 @@ from vla_robust.analysis.stats import wilson_interval
 
 # task id -> per-episode successes. Same shape as a real camera run (1 episode per variant).
 OUTCOMES = {608: [True], 609: [False], 610: [True], 700: [False], 701: [False]}
+
+
+def variant(task_id: int, difficulty: int, view: str) -> dict[str, Any]:
+    name = f"pick_bowl_view_{view}_initstate_0"
+    return {"lerobot_task_id": task_id, "difficulty": difficulty, "name": name}
+
+
 SUBSET = {
     "variants": [
-        {"lerobot_task_id": 608, "difficulty": 1},
-        {"lerobot_task_id": 609, "difficulty": 1},
-        {"lerobot_task_id": 610, "difficulty": 1},
-        {"lerobot_task_id": 700, "difficulty": 3},
-        {"lerobot_task_id": 701, "difficulty": 3},
-        {"lerobot_task_id": 702, "difficulty": 3},  # in the subset but never evaluated
+        variant(608, 1, "15_0_100_0_0"),
+        variant(609, 1, "15_0_100_0_0"),
+        variant(610, 1, "0_0_120_0_0"),
+        variant(700, 3, "0_0_100_2_352"),
+        variant(701, 3, "0_0_120_0_0"),
+        variant(702, 3, "15_0_100_0_0"),  # in the subset but never evaluated
     ]
 }
 
@@ -94,10 +103,12 @@ def test_summarize_overall_only_without_subset(tmp_path: Path) -> None:
     assert (row["n"], row["n_success"], row["success_rate"]) == (5, 2, 0.4)
 
 
-def test_summarize_per_level(tmp_path: Path) -> None:
+def test_summarize_per_level_and_shift(tmp_path: Path) -> None:
     summary = summarize(load_eval(write_eval(tmp_path, fake_eval_info(OUTCOMES))), SUBSET)
     by_group = summary.set_index("group")
-    assert summary["group"].tolist() == ["overall", "level_1", "level_3"]
+    groups = ["overall", "level_1", "level_3", "shift_farther", "shift_orbit", "shift_turn"]
+    assert summary["group"].tolist() == groups
+    assert by_group.loc["shift_farther", ["n", "n_success"]].tolist() == [2, 1]
     assert by_group.loc["level_1", ["n", "n_success"]].tolist() == [3, 2]
     assert by_group.loc["level_3", ["n", "n_success"]].tolist() == [2, 0]
     low, high = wilson_interval(2, 3)
@@ -115,3 +126,23 @@ def test_missing_task_ids(tmp_path: Path) -> None:
     df = load_eval(write_eval(tmp_path, fake_eval_info(OUTCOMES)))
     expected = {int(v["lerobot_task_id"]) for v in SUBSET["variants"]}
     assert missing_task_ids(df, expected) == [702]
+
+
+def test_compare_paired(tmp_path: Path) -> None:
+    second = {608: [True], 609: [True], 610: [False], 700: [True], 701: [False]}
+    dirs = [tmp_path / "a", tmp_path / "b"]
+    for folder, outcomes in zip(dirs, (OUTCOMES, second), strict=True):
+        folder.mkdir()
+        write_eval(folder, fake_eval_info(outcomes))
+    tables = [load_eval(folder) for folder in dirs]
+    result = compare_paired(*tables)
+    assert (result.only_first, result.only_second, result.n) == (1, 2, 5)
+    assert result.gain == pytest.approx(0.2)
+    with pytest.raises(ValueError, match="same episodes"):
+        compare_paired(tables[0], tables[1].iloc[1:])
+
+
+def test_headline_markdown(tmp_path: Path) -> None:
+    summary = summarize(load_eval(write_eval(tmp_path, fake_eval_info({0: [True] * 9 + [False]}))))
+    text = headline_markdown(summary.assign(run="run_a", bench="clean"), {"run_a": "Baseline"})
+    assert "| Baseline | 90.0% [59.6, 98.2] | not evaluated |" in text

@@ -2,7 +2,8 @@
 # Run `make` or `make help` to list them. Recipes must be indented with a tab.
 
 .DEFAULT_GOAL := help
-.PHONY: help lint format test check-env smoke-eval smoke-train preview train-dry train resume train-ab
+.PHONY: help lint format test check-env smoke-eval smoke-train preview train-dry train resume train-ab \
+	eval-dry eval-smoke eval-all results failures count-labels gif
 
 # Which run `make train` launches: `make train RUN=a`
 RUN ?= a
@@ -65,3 +66,32 @@ train-ab:  ## Train Run A, then Run B, unattended overnight (~9-10 h)
 	  python scripts/train.py --run configs/runs/run_b_augment.yaml >> outputs/logs/run_b.log 2>&1' \
 	  > /dev/null 2>&1 &
 	@echo "Started Run A; Run B follows. Logs: outputs/logs/run_a.log and run_b.log"
+
+eval-dry:  ## Show which evaluations are done and which would run
+	bash scripts/eval_all.sh --dry-run
+
+eval-smoke:  ## Test all 6 evaluations on 1 task each (~8 min, outputs/smoke/eval_all)
+	bash scripts/eval_all.sh --limit 1
+
+eval-all:  ## Evaluate public, Run A and Run B on clean and camera in the background (~3-4 h)
+	@mkdir -p outputs/logs
+	nohup bash scripts/eval_all.sh >> outputs/logs/eval_all.log 2>&1 &
+	@echo "Started. Follow it with: tail -f outputs/logs/eval_all.log"
+
+TITLE ?= Success on clean and camera-shifted LIBERO-Spatial
+results:  ## Table, paired test and figure from the evaluations (TITLE="your finding")
+	python scripts/summarize.py --runs public run_a run_b --out results/summary.csv \
+	  --headline results/headline.md --compare run_a run_b
+	python scripts/plot_results.py --summary results/summary.csv \
+	  --out results/figures/camera_success.png --title "$(TITLE)"
+
+failures:  ## Pick 15 random failures per run to label (results/failure_labels.csv)
+	python scripts/sample_failures.py --runs run_a run_b --n 15 --seed 0 \
+	  --out results/failure_labels.csv
+
+count-labels:  ## Count your failure labels per run
+	python scripts/summarize.py --failures results/failure_labels.csv
+
+gif:  ## Side-by-side GIF, Run A vs Run B (TASK=<id>; without TASK, list candidates)
+	python scripts/make_gif.py --left outputs/eval/run_a/camera --right outputs/eval/run_b/camera \
+	  $(if $(TASK),--task-id $(TASK) --out results/figures/a_vs_b.gif)

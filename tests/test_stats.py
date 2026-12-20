@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from vla_robust.analysis.stats import Z_95, wilson_interval
+from vla_robust.analysis.stats import Z_95, mcnemar_exact, wilson_interval
 
 
 def test_known_value_9_of_10() -> None:
@@ -59,3 +59,10 @@ def test_matches_lerobot_implementation(successes: int, n: int) -> None:
     assert wilson_interval(successes, n) == pytest.approx(
         eval_stats.wilson_interval(successes, n), abs=1e-12
     )
+
+
+def test_mcnemar_known_values() -> None:
+    assert mcnemar_exact(0, 0) == 1.0  # no task tells the models apart
+    assert mcnemar_exact(5, 5) == 1.0
+    assert mcnemar_exact(0, 5) == pytest.approx(2 / 32)  # five heads in a row, either way round
+    assert mcnemar_exact(5, 19) == mcnemar_exact(19, 5) == pytest.approx(0.00661, abs=1e-5)

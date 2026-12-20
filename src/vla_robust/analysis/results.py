@@ -23,7 +23,8 @@ from typing import Any
 
 import pandas as pd
 
-from vla_robust.analysis.stats import wilson_interval
+from vla_robust.analysis.stats import mcnemar_exact, wilson_interval
+from vla_robust.eval.subsets import shift_kind
 
 EPISODE_COLUMNS = ["task_group", "task_id", "episode", "seed", "success"]
 SUMMARY_COLUMNS = ["group", "n", "n_success", "success_rate", "ci_low", "ci_high"]
@@ -98,15 +99,16 @@ def difficulty_by_task_id(subset: Mapping[str, Any]) -> dict[int, int | None]:
 
 
 def summarize(df: pd.DataFrame, subset: Mapping[str, Any] | None = None) -> pd.DataFrame:
-    """Success rate, count and 95% Wilson interval, overall and (with a subset) per level.
+    """Success rate, count and 95% Wilson interval: overall, per level and per kind of shift.
 
     Args:
         df: Episode table from ``load_eval``.
-        subset: Loaded ``camera_subset.json``. When given, adds one row per difficulty level.
+        subset: Loaded ``camera_subset.json``. When given, adds one row per difficulty level and
+            one per kind of camera shift (see ``shift_kind``).
 
     Returns:
-        Columns ``group`` ("overall", "level_1", ...), ``n``, ``n_success``, ``success_rate``,
-        ``ci_low``, ``ci_high``. Rates and bounds are proportions in [0, 1].
+        Columns ``group`` ("overall", "level_1", ..., "shift_orbit", ...), ``n``, ``n_success``,
+        ``success_rate``, ``ci_low``, ``ci_high``. Rates and bounds are proportions in [0, 1].
 
     Raises:
         ValueError: If ``df`` is empty, or contains task ids that are not in the subset
@@ -126,6 +128,10 @@ def summarize(df: pd.DataFrame, subset: Mapping[str, Any] | None = None) -> pd.D
             groups.append((f"level_{int(value)}", df.loc[level == value, "success"]))
         if level.isna().any():
             groups.append(("level_none", df.loc[level.isna(), "success"]))
+        kinds = {int(v["lerobot_task_id"]): shift_kind(v["name"]) for v in subset["variants"]}
+        kind = df["task_id"].map(kinds)
+        for name in sorted(kind.unique()):
+            groups.append((f"shift_{name}", df.loc[kind == name, "success"]))
 
     return pd.DataFrame([_summary_row(name, s) for name, s in groups], columns=SUMMARY_COLUMNS)
 
@@ -146,3 +152,60 @@ def _summary_row(group: str, successes: pd.Series) -> dict[str, Any]:
 def missing_task_ids(df: pd.DataFrame, expected: set[int]) -> list[int]:
     """Task ids that should have been evaluated but have no episodes in ``df``."""
     return sorted(expected - set(df["task_id"]))
+
+
+@dataclass(frozen=True)
+class PairedComparison:
+    """Two models on the same episodes."""
+
+    n: int
+    only_first: int  # solved by the first model only
+    only_second: int
+    p_value: float  # see mcnemar_exact
+
+    @property
+    def gain(self) -> float:
+        """Success rate of the second model minus the first, as a proportion."""
+        return (self.only_second - self.only_first) / self.n
+
+
+def compare_paired(first: pd.DataFrame, second: pd.DataFrame) -> PairedComparison:
+    """Compare two episode tables from ``load_eval``, episode by episode.
+
+    Raises:
+        ValueError: If the two runs were not evaluated on exactly the same episodes.
+    """
+    keys = ["task_id", "episode", "seed"]
+    both = first.merge(second, on=keys, suffixes=("_1", "_2"), validate="one_to_one")
+    if not len(both) == len(first) == len(second):
+        raise ValueError("the two runs were not evaluated on the same episodes")
+    only_first = int((both["success_1"] & ~both["success_2"]).sum())
+    only_second = int((~both["success_1"] & both["success_2"]).sum())
+    return PairedComparison(
+        n=len(both),
+        only_first=only_first,
+        only_second=only_second,
+        p_value=mcnemar_exact(only_first, only_second),
+    )
+
+
+def headline_markdown(table: pd.DataFrame, names: Mapping[str, str]) -> str:
+    """The README's main table: one row per model, clean and camera success with intervals.
+
+    Args:
+        table: Summary rows of all runs, with ``run`` and ``bench`` columns.
+        names: Run name to the name shown in the table. Other runs keep their own name.
+    """
+    overall = table[table["group"] == "overall"].set_index(["run", "bench"])
+
+    def cell(run: str, bench: str) -> str:
+        if (run, bench) not in overall.index:
+            return "not evaluated"
+        row = overall.loc[(run, bench)]
+        low, high = 100 * row["ci_low"], 100 * row["ci_high"]
+        return f"{100 * row['success_rate']:.1f}% [{low:.1f}, {high:.1f}]"
+
+    lines = ["| Model | Clean LIBERO-Spatial | Camera shifts |", "| --- | --- | --- |"]
+    for run in dict.fromkeys(table["run"]):
+        lines.append(f"| {names.get(run, run)} | {cell(run, 'clean')} | {cell(run, 'camera')} |")
+    return "\n".join(lines) + "\n"

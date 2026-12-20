@@ -3,10 +3,13 @@
 Reads outputs/eval/<run>/{clean,camera}/eval_info.json, as written by scripts/eval.sh, and
 checks before writing anything that
   - every benchmark task was evaluated (no partial run slips into a results table), and
-  - our overall Wilson interval equals the `pc_success_ci95` LeRobot computed itself.
+  - our overall Wilson interval equals the `pc_success_ci95` LeRobot computed itself, and
+  - all camera runs got the same kind of instructions (with or without LIBERO-Plus's view code).
 
-Usage (either env; needs only pandas):
-    python scripts/summarize.py --runs public --out results/public_summary.csv
+Usage (in the vla env, from the repo root):
+    python scripts/summarize.py --runs public run_a run_b --out results/summary.csv \
+        --headline results/headline.md --compare run_a run_b
+    python scripts/summarize.py --failures results/failure_labels.csv   # count your labels
 """
 
 from __future__ import annotations
@@ -21,12 +24,17 @@ from typing import Any
 
 import pandas as pd
 
+from vla_robust.analysis.failures import count_labels
+from vla_robust.analysis.plots import STYLES
 from vla_robust.analysis.results import (
+    compare_paired,
+    headline_markdown,
     load_eval,
     missing_task_ids,
     read_reported_overall,
     summarize,
 )
+from vla_robust.eval.instructions import count_view_codes
 
 logger = logging.getLogger("summarize")
 
@@ -36,8 +44,13 @@ CLEAN_TASK_IDS = set(range(10))  # LIBERO-Spatial's 10 tasks; must match scripts
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--runs", nargs="+", required=True, help="run names, e.g. public a b")
-    parser.add_argument("--out", type=Path, required=True, help="output CSV path")
+    parser.add_argument("--runs", nargs="+", help="run names, e.g. public run_a run_b")
+    parser.add_argument("--out", type=Path, help="output CSV path")
+    parser.add_argument("--headline", type=Path, help="also write the README table (Markdown)")
+    parser.add_argument(
+        "--compare", nargs=2, metavar=("A", "B"), help="paired test of two runs, per bench"
+    )
+    parser.add_argument("--failures", type=Path, help="only count the labels in this CSV")
     parser.add_argument("--eval-root", type=Path, default=Path("outputs/eval"))
     parser.add_argument("--subset", type=Path, default=Path("configs/eval/camera_subset.json"))
     parser.add_argument(
@@ -45,7 +58,39 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         action="store_true",
         help="summarize --limit runs, skip missing benches (a quick look; never for results/)",
     )
-    return parser.parse_args(argv)
+    args = parser.parse_args(argv)
+    if args.failures is None and not (args.runs and args.out):
+        parser.error("pass --runs and --out, or --failures")
+    return args
+
+
+def check_same_instructions(eval_root: Path, runs: list[str]) -> None:
+    """Raise if some camera runs were scored with the view code in the text and others without.
+
+    The code alone changes success a lot, so such a table would compare instructions, not models.
+    """
+    dirs = [d for d in (eval_root / run / "camera" for run in runs) if d.is_dir()]
+    with_code = [str(d) for d in dirs if count_view_codes(d) > 0]
+    if with_code and len(with_code) < len(dirs):
+        raise ValueError(
+            f"{with_code} used instructions with LIBERO-Plus's view code, the other runs did not. "
+            "Evaluate them again with the current scripts/eval.sh"
+        )
+    if with_code:
+        logger.warning("Camera instructions contained the view code; see eval/instructions.py")
+
+
+def print_comparison(eval_root: Path, first: str, second: str) -> None:
+    """Print the paired comparison of two runs for each bench."""
+    for bench in BENCHES:
+        result = compare_paired(
+            load_eval(eval_root / first / bench), load_eval(eval_root / second / bench)
+        )
+        print(
+            f"{bench:>6}: {second} - {first} = {100 * result.gain:+.1f} points. "
+            f"Solved only by {first}: {result.only_first}, only by {second}: "
+            f"{result.only_second} of {result.n}. McNemar p = {result.p_value:.2g}"
+        )
 
 
 def summarize_bench(
@@ -101,7 +146,19 @@ def print_table(table: pd.DataFrame) -> None:
 def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     args = parse_args(argv)
+    if args.failures is not None:
+        try:
+            print(count_labels(pd.read_csv(args.failures)).to_string())
+        except (FileNotFoundError, ValueError) as err:
+            logger.error("%s", err)
+            return 1
+        return 0
     subset = json.loads(args.subset.read_text(encoding="utf-8"))
+    try:
+        check_same_instructions(args.eval_root, args.runs)
+    except (FileNotFoundError, ValueError) as err:
+        logger.error("%s", err)
+        return 1
 
     parts = []
     for run in args.runs:
@@ -127,6 +184,16 @@ def main(argv: list[str] | None = None) -> int:
     table.to_csv(args.out, index=False, float_format="%.6f")
     print_table(table)
     logger.info("Wrote %s", args.out)
+    if args.headline is not None:
+        names = {run: style[0] for run, style in STYLES.items()}
+        args.headline.write_text(headline_markdown(table, names), encoding="utf-8")
+        logger.info("Wrote %s", args.headline)
+    if args.compare is not None:
+        try:
+            print_comparison(args.eval_root, *args.compare)
+        except (FileNotFoundError, ValueError) as err:
+            logger.error("%s", err)
+            return 1
     return 0
 
 

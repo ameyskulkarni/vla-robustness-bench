@@ -14,6 +14,7 @@ from vla_robust.eval.subsets import (
     count_by_level,
     load_classification,
     select_variants,
+    shift_kind,
     to_lerobot_task_ids,
 )
 
@@ -139,6 +140,26 @@ def test_record_is_consistent(classification: dict[str, list[Variant]]) -> None:
     json.dumps(record)  # must be JSON-serializable
 
 
+# ---------- kinds of camera shift ----------
+
+
+@pytest.mark.parametrize(
+    ("view", "kind"),
+    [("15_0_100_0_0", "orbit"), ("0_0_120_0_0", "farther"), ("0_0_100_2_352", "turn")],
+)
+def test_shift_kind(view: str, kind: str) -> None:
+    assert shift_kind(f"pick_bowl_view_{view}_initstate_0") == kind
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["pick_bowl_table_1", "a_view_0_0_100_0_0_initstate_0", "a_view_15_0_120_0_0_initstate_0"],
+)
+def test_shift_kind_rejects_none_or_several(name: str) -> None:
+    with pytest.raises(ValueError):
+        shift_kind(name)
+
+
 # ---------- the committed subset file ----------
 
 
@@ -152,3 +173,9 @@ def test_committed_subset_is_internally_consistent() -> None:
     assert all(v["lerobot_task_id"] == v["classification_id"] - 1 for v in variants)
     assert record["n_variants"] == len(variants)
     assert sum(record["count_by_level"].values()) == len(variants)
+    kinds = [shift_kind(v["name"]) for v in variants]
+    assert {kind: kinds.count(kind) for kind in set(kinds)} == {
+        "orbit": 238,
+        "farther": 76,
+        "turn": 62,
+    }

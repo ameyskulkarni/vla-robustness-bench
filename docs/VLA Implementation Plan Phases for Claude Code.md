@@ -553,7 +553,7 @@ Claude Code should open a real `eval_info.json` with the learner before writing 
 
 **Checkpoint**
 
-- `results/public_summary.csv` shows clean success and camera success with intervals, overall and per difficulty level.
+- `results/public_summary.csv` shows clean success and camera success with intervals, overall and per difficulty level. (The camera part was measured with LIBERO-Plus's view code in the instructions. Phase 6 measures it again without the code and explains why.)
 - You can state the drop in one sentence, for example "clean 7x% vs camera 3x%", and whether it grows with difficulty.
 - Your Wilson numbers for the overall rate match `pc_success_ci95` in `eval_info.json`.
 
@@ -900,7 +900,7 @@ This gives you predictions to test in Phase 6: Run B should gain least on the "f
 
 ## Phase 6: Evaluate and analyze A vs B
 
-**Goal:** the results. Score Run A and Run B on clean Spatial and on the camera subset with the same script, then produce the headline table, the success-vs-difficulty plot, and about 30 hand-labelled failures. About 3 hours of your time plus 6–10 hours of evaluation (four evaluations: two models × two benchmarks).
+**Goal:** the results. Score Run A and Run B on clean Spatial and on the camera subset with the same script, then produce the headline table, the success-vs-difficulty plot, and about 30 hand-labelled failures. About 3 hours of your time plus 3–4 hours of evaluation (five evaluations: Runs A and B on both benchmarks, and the public checkpoint again on the camera subset with clean instructions).
 
 **Concepts to understand first**
 
@@ -913,30 +913,30 @@ This gives you predictions to test in Phase 6: Run B should gain least on the "f
 **Commands**
 
 ```bash
-# Use each run's final checkpoint
-A=outputs/train/run_a/checkpoints/last/pretrained_model
-B=outputs/train/run_b/checkpoints/last/pretrained_model
-
 conda activate vla
-bash scripts/eval.sh --policy $A --bench clean --out outputs/eval/run_a/clean
-bash scripts/eval.sh --policy $B --bench clean --out outputs/eval/run_b/clean
+cd ~/projects/vla-robustness-bench
 
-conda activate vla-plus
-bash scripts/eval.sh --policy $A --bench camera --out outputs/eval/run_a/camera
-bash scripts/eval.sh --policy $B --bench camera --out outputs/eval/run_b/camera
-# (or: make eval-all, which queues the four jobs one after another under nohup)
+# 1. See what would run, then test the whole chain on one task each (about 8 min)
+make eval-dry
+make eval-smoke
 
-conda activate vla
-python scripts/summarize.py --runs public run_a run_b --out results/summary.csv
-python scripts/plot_results.py --summary results/summary.csv --out results/figures/success_vs_difficulty.png
-python scripts/sample_failures.py --runs run_a run_b --n 15 --seed 0 --out results/failure_labels.csv
+# 2. The real evaluations, in the background (about 3-4 h)
+make eval-all
+tail -f outputs/logs/eval_all.log
+
+# 3. Table, paired test and figure
+make results
+make results TITLE="Your finding in one sentence"      # again, once you know the result
+
+# 4. Failure analysis
+make failures                  # writes results/failure_labels.csv
 # open the listed videos, fill in the label column, then:
-python scripts/summarize.py --failures results/failure_labels.csv
+make count-labels
 ```
 
 ### What these commands do and why
 
-The scripts marked "to build" in this phase don't exist yet. This section explains what they will do, so you can follow the results when they run.
+Each `make` target is a short name for the script call you can read in the `Makefile`. The whole chain was tested on 2026-12-19: all six evaluations on one task each with barely trained checkpoints, and the analysis with made-up results.
 
 #### The experiment in one table
 
@@ -947,59 +947,82 @@ The scripts marked "to build" in this phase don't exist yet. This section explai
 
 The result of the project is the right column, B minus A. The left column keeps it honest: a model that gained robustness by getting worse at the normal task is a trade, not a win.
 
-#### Commands 1–4: four evaluations
+#### Commands 1 and 2: the evaluations
 
-```bash
-A=outputs/train/run_a/checkpoints/last/pretrained_model
-```
+`scripts/eval_all.sh` calls `scripts/eval.sh` once for every cell of the table above, plus the public checkpoint:
 
-This stores a path in a shell variable; `$A` inserts it. `last` is a link to the newest checkpoint. Check that it points to the final one with `readlink outputs/train/run_a/checkpoints/last` (it should say `030000`), because after a crash it points to an earlier one.
+| Model | Clean | Camera |
+| --- | --- | --- |
+| Public checkpoint | Done in Phase 3, skipped | Evaluated again, see below |
+| Run A, Run B | New | New |
 
-Why two conda envs? Clean Spatial needs the original LIBERO (`vla`), the camera variants need LIBERO-Plus (`vla-plus`). Both install a package called `libero`, so one env can hold only one. `eval.sh` checks and refuses to run in the wrong one.
+What it takes care of:
 
-Each evaluation writes `eval_info.json` (results), `eval_run.txt` (exact command and commits), `eval.log` and `videos/`. The public checkpoint took 15 minutes for clean and 53 for camera. Failures take longest because they run all 280 steps, so a weaker model needs more time. Evaluation uses about 2 GB of GPU memory.
+- **Conda envs.** Clean needs the original LIBERO (`vla`), camera needs LIBERO-Plus (`vla-plus`). Both install a package called `libero`, so one env can hold only one. `conda run -n vla-plus ...` runs a single command in another env, so you stay in `vla`.
+- **The right checkpoint.** `checkpoints/last` is a link to the newest checkpoint. The script checks that it is the final one (step 30,000), because after a crash it points to an earlier step, and comparing a finished run with an unfinished one would be unfair.
+- **Restarting.** Finished evaluations are skipped. An interrupted one is set aside under another name and run again. So after a problem, just run `make eval-all` again.
+
+Each evaluation writes `eval_info.json` (results), `eval_run.txt` (exact command and commits), `eval.log` and `videos/` to `outputs/eval/<run>/<bench>/`. For the public checkpoint, clean took 15 minutes and camera 53. Failures take longest because they run all 280 steps, so a weaker model needs more time. One evaluation uses about 2 GB of GPU memory.
+
+`make eval-smoke` does the same on one task each and writes to `outputs/smoke/eval_all/`, so test results can't be mistaken for real ones. Run it after training: if something is broken, you find out in minutes and not the next morning. If you want to run it again, delete that folder first, because finished evaluations are skipped there too.
 
 Use the *final* checkpoint of both runs. Trying several checkpoints and reporting the best would be choosing on the test set, which makes results look better than they are.
 
-#### Decide first: the instruction text
+#### Why the instructions are cleaned
 
-LIBERO-Plus adds a code such as `view 0 0 100 2 352 initstate 0` to each camera variant's instruction, and LeRobot passes it to the policy. So the camera score mixes a moved camera with strange text. A check on every 6th variant (63 variants, public checkpoint, 2026-12-19):
+LIBERO-Plus builds a camera variant's instruction from its file name, so the policy reads `... on the plate view 0 0 100 2 352 initstate 0`. The camera moves *and* the text turns strange: two changes at once. A check on every 6th variant (63 variants, public checkpoint, 2026-12-19):
 
 | Instruction | Success |
 | --- | --- |
-| With the added code (as in Phase 3) | 18/63 (29%) |
+| With the code (as in Phase 3) | 18/63 (29%) |
 | Code removed | 32/63 (51%) |
 
-The comparison of A and B is fair either way, because both read the same text. But the size of the "camera" drop is not clean. Settle this before the four evaluations, and score all models, the public one included, the same way.
+`eval.sh --bench camera` therefore removes the code (`src/vla_robust/eval/instructions.py`). It does so by replacing LIBERO-Plus's `get_task` function at run time, the same technique as Phase 5's hook. One detail: LeRobot runs each simulator in a separate process, and that process imports the start script again. The patch must therefore sit *outside* the `if __name__ == "__main__":` guard, or the simulator process would not get it.
 
-#### Command 5: `summarize.py`
+Two consequences:
 
-Turns the raw JSON files into one CSV: one row per run, bench and group (overall and each difficulty level), with count, success rate and 95% Wilson interval. It stops if any variant is missing or if its interval differs from the one LeRobot computed.
+- The public checkpoint's Phase 3 camera score (27.4%) is out of date. `make eval-all` renames that folder to `camera_with_view_code` and evaluates again. `summarize.py` refuses a table that mixes both kinds of instructions.
+- Your camera scores are not directly comparable with published LIBERO-Plus scores if those used the unmodified text. Say so in the README (it already does).
+
+#### Command 3: `make results`
+
+Turns the raw JSON files into one CSV: one row per run, bench and group, with count, success rate and 95% Wilson interval. The groups are overall, each difficulty level, and each kind of camera shift (`shift_orbit`, `shift_turn`, `shift_farther`). It stops if any variant is missing or if its interval differs from the one LeRobot computed. It also writes `results/headline.md`, the table for the README.
+
+Then it prints a paired comparison of Runs A and B, for example (made-up numbers):
+
+```text
+camera: run_b - run_a = +19.1 points. Solved only by run_a: 41, only by run_b: 113 of 376. McNemar p = 5.6e-09
+```
+
+Both models ran the same variants, so you can compare them one by one. Variants that both solved or both failed don't help to decide which model is better. Only those that exactly one model solved do, here 41 + 113 = 154. If the models were equally good, each of these would be a coin flip, and you would expect about 77 : 77. The p-value is the probability of a split at least as uneven as 41 : 113 from fair coin flips. Below 0.05 is the usual threshold for "unlikely to be luck".
 
 #### Reading the numbers
 
 - **An interval is the range of true success rates that fit what you saw.** With 376 variants its half-width is about ±5 points, with 200 episodes about ±5 to ±7. With the 22 variants of level 5 it is about ±20, so single levels can't support strong claims.
 - **If A's and B's intervals don't overlap**, the difference is very unlikely to be luck.
 - **If they overlap a lot**, you have not shown a difference. That is not the same as showing there is none.
-- **If they overlap a little**, remember both models ran the *same* variants, which carries more information than two separate intervals. `docs/VLA Learning 4 LIBERO-Plus.md` describes the test for this case (McNemar).
+- **If they overlap a little**, use the paired test: both models ran the *same* variants, which carries more information than two separate intervals.
 - **The intervals cover luck in the evaluation, not luck in training.** With one training seed per run, a different seed might shift both results by a few points. State this as a limitation.
 
-#### Command 6: `plot_results.py` (to build)
+#### The figure
 
-Draws success against difficulty level, one line per model with error bars, and a dashed line for each model's clean success. Look at the gap between the dashed line and the solid line (what the camera shift costs) and at the distance between the two models' solid lines (what augmentation gained).
+`results/figures/camera_success.png` has two panels with the same y-axis:
 
-Be careful with the x-axis. A level says how many of LIBERO-Plus's four reference models *failed* the variant, not how far the camera moved. The public checkpoint's success was flat across levels (27, 25, 26, 35 and 36%). Label the axis "difficulty level", not "shift size".
+- **Left:** clean tasks, all camera shifts, and each kind of shift. The drop from "Clean" to "All camera shifts" is what the moved camera costs. The distance between Runs A and B is what augmentation gained. Phase 5's prediction can be checked here: does Run B gain least on "Moves farther away"?
+- **Right:** difficulty levels 1–5. A level says how many of LIBERO-Plus's four reference models *failed* the variant, not how far the camera moved. The public checkpoint's success was flat across levels in Phase 3 (27, 25, 26, 35 and 36%), so don't expect a clean downward slope.
 
-#### Commands 7–8: labelling failures
+The `n=` under each label is the number of episodes. Small groups have long error bars: compare models there with care. Give the figure a title that states the finding, so that it can be understood without the text around it.
 
-`sample_failures.py` (to build) picks 15 random failed camera episodes per run and lists their videos. Random and seeded, so you can't pick convincing examples without noticing. Watch each video and choose one label:
+#### Command 4: labelling failures
+
+`make failures` picks 15 random failed camera episodes per run and lists their videos. Random and seeded, so you can't pick convincing examples without noticing. It refuses to overwrite an existing label file. Watch each video and write one label into the `label` column; `make count-labels` stops if one is missing or misspelled:
 
 | Label | What you see | What it suggests |
 | --- | --- | --- |
 | `mislocalized` | The gripper closes next to the bowl | Perception: the model is wrong about *where* |
 | `grasp_drop` | Right place, but the bowl slips or falls | Motor control: perception was good enough |
 | `wrong_object` | It goes for another object | Perception or language |
-| `timeout` | It hesitates or wanders for all 280 steps | The input looks unfamiliar |
+| `timeout` | It hesitates or wanders without a clear attempt (every failure lasts until the step limit, so judge the behavior, not the length) | The input looks unfamiliar |
 | `other` | Anything else | |
 
 If your fix works for the reason you think, B should have a smaller *share* of `mislocalized` than A. With 15 videos per run this is a hint, not a proof.
@@ -1019,12 +1042,15 @@ Camera evaluations save a video of every episode. Clean ones save only the first
 
 | File | What it does |
 | --- | --- |
-| `Makefile` (update) | `eval-all` target that runs the four evaluations in sequence and logs each to `outputs/logs/` |
-| `src/vla_robust/analysis/plots.py` | `plot_success_by_level(df)`: one line per model over difficulty levels 1–5 with Wilson error bars, plus a dashed reference line for each model's clean success. Returns a matplotlib figure; saving happens in the script |
+| `scripts/eval_all.sh` | Runs every evaluation in sequence, in the right conda env; skips finished ones. `Makefile` targets `eval-dry`, `eval-smoke`, `eval-all`, `results`, `failures`, `count-labels` wrap the commands |
+| `src/vla_robust/eval/instructions.py`, `scripts/lerobot_eval_clean_text.py` | Remove LIBERO-Plus's view code from the instructions; `eval.sh --bench camera` uses them |
+| `src/vla_robust/analysis/stats.py` (update) | `mcnemar_exact`: paired test of two models on the same tasks |
+| `src/vla_robust/analysis/failures.py` | Draws failed episodes and counts labels |
+| `src/vla_robust/analysis/plots.py` | `plot_success(table, title)`: left panel with clean, all shifts and each kind of shift; right panel with one line per model over difficulty levels 1–5. Wilson error bars everywhere. Returns a matplotlib figure; saving happens in the script |
 | `scripts/plot_results.py` | CLI around `plots.py` |
 | `scripts/sample_failures.py` | Picks a seeded random sample of failed camera episodes per run and writes a CSV with run, task id, difficulty, video path and an empty `label` column |
 | `results/failure_labels.csv` | Your labels: `mislocalized`, `grasp_drop`, `wrong_object`, `timeout`, `other` |
-| `src/vla_robust/analysis/results.py` (update) | `headline_table(df)`: rows = public, Run A, Run B; columns = clean success and camera success, each as `xx.x% [lo, hi]`; also writes Markdown for the README |
+| `src/vla_robust/analysis/results.py` (update) | `headline_markdown(table)`: rows = public, Run A, Run B; columns = clean success and camera success, each as `xx.x% [lo, hi]`. `compare_paired`: the counts behind the paired test |
 | `tests/test_plots.py` | The plotting function runs on a tiny fake table and returns a figure with one line per model |
 
 **Checkpoint**
@@ -1055,11 +1081,11 @@ Camera evaluations save a video of every episode. Clean ones save only the first
 **Commands**
 
 ```bash
-# Side-by-side GIF: the same camera-shifted variant, Run A failing and Run B succeeding
-python scripts/make_gif.py --task-id <id from failure_labels.csv> \
-  --left outputs/eval/run_a/camera --right outputs/eval/run_b/camera \
-  --out results/figures/a_vs_b.gif
+# 1. Side-by-side GIF: the same camera-shifted variant, Run A failing and Run B succeeding
+make gif                           # lists the variants that only Run B solved
+make gif TASK=<id from the list>   # writes results/figures/a_vs_b.gif
 
+# 2. Fill in the README's RESULTS block (see below), then check and release
 make lint test                     # everything green before the release
 git add . && git commit -m "docs: results, figures and reproduction steps"
 git tag -a v1.0 -m "First results: Run A vs Run B on LIBERO-Plus camera shifts"
@@ -1070,15 +1096,26 @@ Optional, the learner's call: push the Run B checkpoint to the Hugging Face Hub 
 
 ### What these commands do and why
 
-`make_gif.py` doesn't exist yet; this phase builds it.
-
 #### Command 1: the side-by-side GIF
 
-One picture of the same scene, baseline failing on the left and augmented model succeeding on the right, explains the project faster than any table. Both videos must show the same `--task-id`, so the camera shift, the scene and the starting position are identical and only the model differs.
+Without `TASK`, the command lists every variant that Run A failed and Run B solved, with its kind of shift. With `TASK`, it builds the GIF from the two saved videos. An episode that succeeds ends early; its last frame then stays visible while the other video goes on.
+
+One picture of the same scene, baseline failing on the left and augmented model succeeding on the right, explains the project faster than any table. Both videos show the same variant, so the camera shift, the scene and the starting position are identical and only the model differs.
 
 It is still one example, chosen because it looks good. Say so in the caption, and let the table carry the claim.
 
 Why a GIF and not the `.mp4`? GitHub plays GIFs inside a README. Why under 5 MB? Large files make the page slow, and the repo's pre-commit hook blocks them.
+
+#### Filling in the README
+
+Everything except the results is written. The results block is an HTML comment (`<!-- RESULTS ... -->`), so GitHub doesn't show it yet. When you have numbers:
+
+1. Replace the status note at the top with one sentence that states the finding.
+2. Paste `results/headline.md` at the marked place.
+3. Add three lines on the failure labels, then delete the comment markers `<!--` and `-->` and the instructions.
+4. Read the "Limitations" section again: is anything missing, now that you know the result?
+
+Every number in the README must also be in `results/`, so that a reader can check it.
 
 #### Command 2: `make lint test`
 
@@ -1114,7 +1151,7 @@ The real test is a fresh clone: follow your own README in a new folder and see w
 
 #### Writing the limitations
 
-State them before a reader finds them: one suite, one training seed, 2D warps that can't show parallax, no augmentation that imitates a camera farther away, and the instruction-text issue with however you resolved it. A limitation you name is a known boundary; one the reader discovers makes them doubt the rest.
+State them before a reader finds them: one suite, one training seed, 2D warps that can't show parallax, no augmentation that imitates a camera farther away, and the cleaned instructions. A limitation you name is a known boundary; one the reader discovers makes them doubt the rest.
 
 **Files to create**
 
@@ -1122,7 +1159,7 @@ State them before a reader finds them: one suite, one training seed, 2D warps th
 | --- | --- |
 | `scripts/make_gif.py` | Finds the two episode videos for one task id, puts them side by side with "Baseline" and "Augmented" labels and a success/fail tag, writes a GIF under 5 MB |
 | `README.md` | Sections: one-sentence result; GIF; headline table; success-vs-difficulty plot; method in five bullets (model, data, augmentation table, what is frozen, evaluation protocol); failure analysis in three lines; reproduce (env setup, `make` targets, pinned versions); limitations; next steps; acknowledgements and citations (SmolVLA, LIBERO, LIBERO-Plus, LeRobot) |
-| `LICENSE` | MIT or Apache-2.0, compatible with LeRobot's Apache-2.0 |
+| `LICENSE` | Apache-2.0, the same as LeRobot |
 | `CITATION.cff` (optional) | Lets others cite the repo |
 | `docs/learning_log.md` (final pass) | Your answers to every phase's review questions, in your own words |
 

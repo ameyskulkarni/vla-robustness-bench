@@ -16,6 +16,7 @@ Everything here is pure: no simulator, no LIBERO import, so it runs in either en
 from __future__ import annotations
 
 import json
+import re
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
@@ -144,6 +145,32 @@ def to_lerobot_task_ids(variants: Iterable[Variant]) -> list[int]:
     if len(ids) != len(set(ids)):
         raise ValueError("Duplicate task ids: each variant must be evaluated exactly once")
     return ids
+
+
+def shift_kind(name: str) -> str:
+    """Say what a camera variant does to the camera: "orbit", "farther" or "turn".
+
+    The variant name ends in five numbers: ``..._view_<h>_<v>_<scale>_<rot>_<rot>_initstate_0``.
+    h and v are angles (degrees) around the scene, scale is the distance in percent of the original,
+    and the last two turn the camera without moving it. LIBERO-Plus changes one of the three at a
+    time; 0, 0, 100, 0, 0 would be the original view.
+
+    Raises:
+        ValueError: If the name is not a camera variant, or changes none or several things at once.
+    """
+    match = re.search(r"_view_(-?\d+)_(-?\d+)_(\d+)_(-?\d+)_(-?\d+)_initstate_", name)
+    if match is None:
+        raise ValueError(f"not a camera variant: {name!r}")
+    horizontal, vertical, scale, turn_1, turn_2 = (int(value) for value in match.groups())
+    kinds = {
+        "orbit": horizontal != 0 or vertical != 0,
+        "farther": scale > 100,
+        "turn": turn_1 != 0 or turn_2 != 0,
+    }
+    changed = [kind for kind, is_changed in kinds.items() if is_changed]
+    if len(changed) != 1:
+        raise ValueError(f"expected exactly one kind of shift in {name!r}, found {changed}")
+    return changed[0]
 
 
 def count_by_level(variants: Iterable[Variant]) -> dict[str, int]:
