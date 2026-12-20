@@ -1,0 +1,2655 @@
+{
+  "suite": "libero_spatial",
+  "category": "Camera Viewpoints",
+  "levels": null,
+  "source": {
+    "file": "libero/libero/benchmark/task_classification.json",
+    "libero_plus_commit": "4976dc30028e805ff8094b55501d532c48fec182",
+    "sha256": "faa87cce3e3ba434da01df7c77523a391b5f2912e4774330b0aa1be5f6a999e6"
+  },
+  "id_mapping": "lerobot_task_id = classification_id - 1",
+  "n_variants": 376,
+  "count_by_level": {
+    "1": 67,
+    "2": 133,
+    "3": 114,
+    "4": 40,
+    "5": 22
+  },
+  "lerobot_task_ids": [
+    608,
+    609,
+    610,
+    611,
+    612,
+    613,
+    614,
+    615,
+    616,
+    617,
+    618,
+    619,
+    620,
+    621,
+    622,
+    623,
+    624,
+    625,
+    626,
+    627,
+    628,
+    629,
+    630,
+    631,
+    632,
+    633,
+    634,
+    635,
+    636,
+    637,
+    638,
+    639,
+    640,
+    641,
+    642,
+    643,
+    644,
+    645,
+    646,
+    647,
+    648,
+    649,
+    650,
+    651,
+    652,
+    653,
+    654,
+    655,
+    656,
+    657,
+    658,
+    659,
+    660,
+    661,
+    662,
+    663,
+    664,
+    665,
+    666,
+    667,
+    668,
+    669,
+    670,
+    671,
+    672,
+    673,
+    674,
+    675,
+    676,
+    677,
+    678,
+    679,
+    680,
+    681,
+    682,
+    683,
+    684,
+    685,
+    686,
+    687,
+    688,
+    689,
+    690,
+    691,
+    692,
+    693,
+    694,
+    695,
+    696,
+    697,
+    698,
+    699,
+    700,
+    701,
+    702,
+    703,
+    704,
+    705,
+    706,
+    707,
+    708,
+    709,
+    710,
+    711,
+    712,
+    713,
+    714,
+    715,
+    716,
+    717,
+    718,
+    719,
+    720,
+    721,
+    722,
+    723,
+    724,
+    725,
+    726,
+    727,
+    728,
+    729,
+    730,
+    731,
+    732,
+    733,
+    734,
+    735,
+    736,
+    737,
+    738,
+    739,
+    740,
+    741,
+    742,
+    743,
+    744,
+    745,
+    746,
+    747,
+    748,
+    749,
+    750,
+    751,
+    752,
+    753,
+    754,
+    755,
+    756,
+    757,
+    758,
+    759,
+    760,
+    761,
+    762,
+    763,
+    764,
+    765,
+    766,
+    767,
+    768,
+    769,
+    770,
+    771,
+    772,
+    773,
+    774,
+    775,
+    776,
+    777,
+    778,
+    779,
+    780,
+    781,
+    782,
+    783,
+    784,
+    785,
+    786,
+    787,
+    788,
+    789,
+    790,
+    791,
+    792,
+    793,
+    794,
+    795,
+    796,
+    797,
+    798,
+    799,
+    800,
+    801,
+    802,
+    803,
+    804,
+    805,
+    806,
+    807,
+    808,
+    809,
+    810,
+    811,
+    812,
+    813,
+    814,
+    815,
+    816,
+    817,
+    818,
+    819,
+    820,
+    821,
+    822,
+    823,
+    824,
+    825,
+    826,
+    827,
+    828,
+    829,
+    830,
+    831,
+    832,
+    833,
+    834,
+    835,
+    836,
+    837,
+    838,
+    839,
+    840,
+    841,
+    842,
+    843,
+    844,
+    845,
+    846,
+    847,
+    848,
+    849,
+    850,
+    851,
+    852,
+    853,
+    854,
+    855,
+    856,
+    857,
+    858,
+    859,
+    860,
+    861,
+    862,
+    863,
+    864,
+    865,
+    866,
+    867,
+    868,
+    869,
+    870,
+    871,
+    872,
+    873,
+    874,
+    875,
+    876,
+    877,
+    878,
+    879,
+    880,
+    881,
+    882,
+    883,
+    884,
+    885,
+    886,
+    887,
+    888,
+    889,
+    890,
+    891,
+    892,
+    893,
+    894,
+    895,
+    896,
+    897,
+    898,
+    899,
+    900,
+    901,
+    902,
+    903,
+    904,
+    905,
+    906,
+    907,
+    908,
+    909,
+    910,
+    911,
+    912,
+    913,
+    914,
+    915,
+    916,
+    917,
+    918,
+    919,
+    920,
+    921,
+    922,
+    923,
+    924,
+    925,
+    926,
+    927,
+    928,
+    929,
+    930,
+    931,
+    932,
+    933,
+    934,
+    935,
+    936,
+    937,
+    938,
+    939,
+    940,
+    941,
+    942,
+    943,
+    944,
+    945,
+    946,
+    947,
+    948,
+    949,
+    950,
+    951,
+    952,
+    953,
+    954,
+    955,
+    956,
+    957,
+    958,
+    959,
+    960,
+    961,
+    962,
+    963,
+    964,
+    965,
+    966,
+    967,
+    968,
+    969,
+    970,
+    971,
+    972,
+    973,
+    974,
+    975,
+    976,
+    977,
+    978,
+    979,
+    980,
+    981,
+    982,
+    983
+  ],
+  "variants": [
+    {
+      "lerobot_task_id": 608,
+      "classification_id": 609,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_between_the_plate_and_the_ramekin_and_place_it_on_the_plate_view_0_0_100_2_352_initstate_0"
+    },
+    {
+      "lerobot_task_id": 609,
+      "classification_id": 610,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_between_the_plate_and_the_ramekin_and_place_it_on_the_plate_view_0_0_100_2_354_initstate_0"
+    },
+    {
+      "lerobot_task_id": 610,
+      "classification_id": 611,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_between_the_plate_and_the_ramekin_and_place_it_on_the_plate_view_11_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 611,
+      "classification_id": 612,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_between_the_plate_and_the_ramekin_and_place_it_on_the_plate_view_13_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 612,
+      "classification_id": 613,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_between_the_plate_and_the_ramekin_and_place_it_on_the_plate_view_14_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 613,
+      "classification_id": 614,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_between_the_plate_and_the_ramekin_and_place_it_on_the_plate_view_15_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 614,
+      "classification_id": 615,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_next_to_the_ramekin_and_place_it_on_the_plate_view_0_0_115_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 615,
+      "classification_id": 616,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_next_to_the_ramekin_and_place_it_on_the_plate_view_0_0_119_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 616,
+      "classification_id": 617,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_next_to_the_ramekin_and_place_it_on_the_plate_view_0_0_120_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 617,
+      "classification_id": 618,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_next_to_the_ramekin_and_place_it_on_the_plate_view_0_0_100_4_6_initstate_0"
+    },
+    {
+      "lerobot_task_id": 618,
+      "classification_id": 619,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_next_to_the_ramekin_and_place_it_on_the_plate_view_0_0_100_4_8_initstate_0"
+    },
+    {
+      "lerobot_task_id": 619,
+      "classification_id": 620,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_next_to_the_ramekin_and_place_it_on_the_plate_view_0_0_100_4_10_initstate_0"
+    },
+    {
+      "lerobot_task_id": 620,
+      "classification_id": 621,
+      "difficulty": 4,
+      "name": "pick_up_the_black_bowl_next_to_the_ramekin_and_place_it_on_the_plate_view_0_0_100_4_350_initstate_0"
+    },
+    {
+      "lerobot_task_id": 621,
+      "classification_id": 622,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_next_to_the_ramekin_and_place_it_on_the_plate_view_0_0_100_4_352_initstate_0"
+    },
+    {
+      "lerobot_task_id": 622,
+      "classification_id": 623,
+      "difficulty": 4,
+      "name": "pick_up_the_black_bowl_next_to_the_ramekin_and_place_it_on_the_plate_view_0_0_100_4_354_initstate_0"
+    },
+    {
+      "lerobot_task_id": 623,
+      "classification_id": 624,
+      "difficulty": 5,
+      "name": "pick_up_the_black_bowl_next_to_the_ramekin_and_place_it_on_the_plate_view_16_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 624,
+      "classification_id": 625,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_next_to_the_ramekin_and_place_it_on_the_plate_view_17_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 625,
+      "classification_id": 626,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_next_to_the_ramekin_and_place_it_on_the_plate_view_17_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 626,
+      "classification_id": 627,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_next_to_the_ramekin_and_place_it_on_the_plate_view_18_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 627,
+      "classification_id": 628,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_next_to_the_ramekin_and_place_it_on_the_plate_view_18_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 628,
+      "classification_id": 629,
+      "difficulty": 4,
+      "name": "pick_up_the_black_bowl_next_to_the_ramekin_and_place_it_on_the_plate_view_19_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 629,
+      "classification_id": 630,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_next_to_the_ramekin_and_place_it_on_the_plate_view_19_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 630,
+      "classification_id": 631,
+      "difficulty": 5,
+      "name": "pick_up_the_black_bowl_next_to_the_ramekin_and_place_it_on_the_plate_view_20_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 631,
+      "classification_id": 632,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_next_to_the_ramekin_and_place_it_on_the_plate_view_20_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 632,
+      "classification_id": 633,
+      "difficulty": 5,
+      "name": "pick_up_the_black_bowl_next_to_the_ramekin_and_place_it_on_the_plate_view_21_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 633,
+      "classification_id": 634,
+      "difficulty": 4,
+      "name": "pick_up_the_black_bowl_next_to_the_ramekin_and_place_it_on_the_plate_view_21_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 634,
+      "classification_id": 635,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_next_to_the_ramekin_and_place_it_on_the_plate_view_22_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 635,
+      "classification_id": 636,
+      "difficulty": 5,
+      "name": "pick_up_the_black_bowl_next_to_the_ramekin_and_place_it_on_the_plate_view_22_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 636,
+      "classification_id": 637,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_next_to_the_ramekin_and_place_it_on_the_plate_view_23_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 637,
+      "classification_id": 638,
+      "difficulty": 5,
+      "name": "pick_up_the_black_bowl_next_to_the_ramekin_and_place_it_on_the_plate_view_23_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 638,
+      "classification_id": 639,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_next_to_the_ramekin_and_place_it_on_the_plate_view_24_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 639,
+      "classification_id": 640,
+      "difficulty": 4,
+      "name": "pick_up_the_black_bowl_next_to_the_ramekin_and_place_it_on_the_plate_view_24_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 640,
+      "classification_id": 641,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_next_to_the_ramekin_and_place_it_on_the_plate_view_25_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 641,
+      "classification_id": 642,
+      "difficulty": 5,
+      "name": "pick_up_the_black_bowl_next_to_the_ramekin_and_place_it_on_the_plate_view_25_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 642,
+      "classification_id": 643,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_next_to_the_ramekin_and_place_it_on_the_plate_view_26_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 643,
+      "classification_id": 644,
+      "difficulty": 5,
+      "name": "pick_up_the_black_bowl_next_to_the_ramekin_and_place_it_on_the_plate_view_26_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 644,
+      "classification_id": 645,
+      "difficulty": 4,
+      "name": "pick_up_the_black_bowl_next_to_the_ramekin_and_place_it_on_the_plate_view_27_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 645,
+      "classification_id": 646,
+      "difficulty": 5,
+      "name": "pick_up_the_black_bowl_next_to_the_ramekin_and_place_it_on_the_plate_view_27_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 646,
+      "classification_id": 647,
+      "difficulty": 4,
+      "name": "pick_up_the_black_bowl_next_to_the_ramekin_and_place_it_on_the_plate_view_28_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 647,
+      "classification_id": 648,
+      "difficulty": 4,
+      "name": "pick_up_the_black_bowl_next_to_the_ramekin_and_place_it_on_the_plate_view_29_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 648,
+      "classification_id": 649,
+      "difficulty": 5,
+      "name": "pick_up_the_black_bowl_next_to_the_ramekin_and_place_it_on_the_plate_view_29_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 649,
+      "classification_id": 650,
+      "difficulty": 4,
+      "name": "pick_up_the_black_bowl_next_to_the_ramekin_and_place_it_on_the_plate_view_30_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 650,
+      "classification_id": 651,
+      "difficulty": 5,
+      "name": "pick_up_the_black_bowl_next_to_the_ramekin_and_place_it_on_the_plate_view_30_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 651,
+      "classification_id": 652,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate_view_0_0_122_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 652,
+      "classification_id": 653,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate_view_0_0_125_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 653,
+      "classification_id": 654,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate_view_0_0_126_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 654,
+      "classification_id": 655,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate_view_0_0_127_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 655,
+      "classification_id": 656,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate_view_0_0_100_6_6_initstate_0"
+    },
+    {
+      "lerobot_task_id": 656,
+      "classification_id": 657,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate_view_0_0_100_6_8_initstate_0"
+    },
+    {
+      "lerobot_task_id": 657,
+      "classification_id": 658,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate_view_0_0_100_6_10_initstate_0"
+    },
+    {
+      "lerobot_task_id": 658,
+      "classification_id": 659,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate_view_0_0_100_6_350_initstate_0"
+    },
+    {
+      "lerobot_task_id": 659,
+      "classification_id": 660,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate_view_0_0_100_6_352_initstate_0"
+    },
+    {
+      "lerobot_task_id": 660,
+      "classification_id": 661,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate_view_0_0_100_6_354_initstate_0"
+    },
+    {
+      "lerobot_task_id": 661,
+      "classification_id": 662,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate_view_0_0_100_6_356_initstate_0"
+    },
+    {
+      "lerobot_task_id": 662,
+      "classification_id": 663,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate_view_31_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 663,
+      "classification_id": 664,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate_view_32_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 664,
+      "classification_id": 665,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate_view_33_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 665,
+      "classification_id": 666,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate_view_34_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 666,
+      "classification_id": 667,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate_view_34_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 667,
+      "classification_id": 668,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate_view_35_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 668,
+      "classification_id": 669,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate_view_36_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 669,
+      "classification_id": 670,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate_view_36_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 670,
+      "classification_id": 671,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate_view_37_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 671,
+      "classification_id": 672,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate_view_37_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 672,
+      "classification_id": 673,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate_view_38_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 673,
+      "classification_id": 674,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate_view_38_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 674,
+      "classification_id": 675,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate_view_39_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 675,
+      "classification_id": 676,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate_view_39_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 676,
+      "classification_id": 677,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate_view_40_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 677,
+      "classification_id": 678,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate_view_40_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 678,
+      "classification_id": 679,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate_view_41_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 679,
+      "classification_id": 680,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate_view_41_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 680,
+      "classification_id": 681,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate_view_42_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 681,
+      "classification_id": 682,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate_view_42_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 682,
+      "classification_id": 683,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate_view_43_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 683,
+      "classification_id": 684,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate_view_44_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 684,
+      "classification_id": 685,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate_view_44_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 685,
+      "classification_id": 686,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate_view_45_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 686,
+      "classification_id": 687,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate_view_0_0_131_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 687,
+      "classification_id": 688,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate_view_0_0_132_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 688,
+      "classification_id": 689,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate_view_0_0_133_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 689,
+      "classification_id": 690,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate_view_0_0_134_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 690,
+      "classification_id": 691,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate_view_0_0_135_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 691,
+      "classification_id": 692,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate_view_0_0_136_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 692,
+      "classification_id": 693,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate_view_0_0_137_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 693,
+      "classification_id": 694,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate_view_0_0_138_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 694,
+      "classification_id": 695,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate_view_0_0_139_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 695,
+      "classification_id": 696,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate_view_0_0_140_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 696,
+      "classification_id": 697,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate_view_0_0_100_8_4_initstate_0"
+    },
+    {
+      "lerobot_task_id": 697,
+      "classification_id": 698,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate_view_0_0_100_8_6_initstate_0"
+    },
+    {
+      "lerobot_task_id": 698,
+      "classification_id": 699,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate_view_0_0_100_8_8_initstate_0"
+    },
+    {
+      "lerobot_task_id": 699,
+      "classification_id": 700,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate_view_0_0_100_8_10_initstate_0"
+    },
+    {
+      "lerobot_task_id": 700,
+      "classification_id": 701,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate_view_0_0_100_8_350_initstate_0"
+    },
+    {
+      "lerobot_task_id": 701,
+      "classification_id": 702,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate_view_0_0_100_8_352_initstate_0"
+    },
+    {
+      "lerobot_task_id": 702,
+      "classification_id": 703,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate_view_0_0_100_8_354_initstate_0"
+    },
+    {
+      "lerobot_task_id": 703,
+      "classification_id": 704,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate_view_0_0_100_8_356_initstate_0"
+    },
+    {
+      "lerobot_task_id": 704,
+      "classification_id": 705,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate_view_0_0_100_8_358_initstate_0"
+    },
+    {
+      "lerobot_task_id": 705,
+      "classification_id": 706,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate_view_46_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 706,
+      "classification_id": 707,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate_view_46_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 707,
+      "classification_id": 708,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate_view_47_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 708,
+      "classification_id": 709,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate_view_47_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 709,
+      "classification_id": 710,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate_view_48_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 710,
+      "classification_id": 711,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate_view_48_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 711,
+      "classification_id": 712,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate_view_49_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 712,
+      "classification_id": 713,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate_view_49_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 713,
+      "classification_id": 714,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate_view_50_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 714,
+      "classification_id": 715,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate_view_50_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 715,
+      "classification_id": 716,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate_view_51_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 716,
+      "classification_id": 717,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate_view_51_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 717,
+      "classification_id": 718,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate_view_52_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 718,
+      "classification_id": 719,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate_view_52_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 719,
+      "classification_id": 720,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate_view_53_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 720,
+      "classification_id": 721,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate_view_53_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 721,
+      "classification_id": 722,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate_view_54_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 722,
+      "classification_id": 723,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate_view_54_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 723,
+      "classification_id": 724,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate_view_55_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 724,
+      "classification_id": 725,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate_view_55_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 725,
+      "classification_id": 726,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate_view_56_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 726,
+      "classification_id": 727,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate_view_56_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 727,
+      "classification_id": 728,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate_view_57_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 728,
+      "classification_id": 729,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate_view_57_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 729,
+      "classification_id": 730,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate_view_58_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 730,
+      "classification_id": 731,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate_view_58_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 731,
+      "classification_id": 732,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate_view_59_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 732,
+      "classification_id": 733,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate_view_59_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 733,
+      "classification_id": 734,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate_view_60_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 734,
+      "classification_id": 735,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate_view_60_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 735,
+      "classification_id": 736,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate_view_0_0_141_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 736,
+      "classification_id": 737,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate_view_0_0_142_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 737,
+      "classification_id": 738,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate_view_0_0_143_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 738,
+      "classification_id": 739,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate_view_0_0_144_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 739,
+      "classification_id": 740,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate_view_0_0_145_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 740,
+      "classification_id": 741,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate_view_0_0_146_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 741,
+      "classification_id": 742,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate_view_0_0_147_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 742,
+      "classification_id": 743,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate_view_0_0_148_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 743,
+      "classification_id": 744,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate_view_0_0_149_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 744,
+      "classification_id": 745,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate_view_0_0_150_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 745,
+      "classification_id": 746,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate_view_0_0_100_10_2_initstate_0"
+    },
+    {
+      "lerobot_task_id": 746,
+      "classification_id": 747,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate_view_0_0_100_10_4_initstate_0"
+    },
+    {
+      "lerobot_task_id": 747,
+      "classification_id": 748,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate_view_0_0_100_10_6_initstate_0"
+    },
+    {
+      "lerobot_task_id": 748,
+      "classification_id": 749,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate_view_0_0_100_10_8_initstate_0"
+    },
+    {
+      "lerobot_task_id": 749,
+      "classification_id": 750,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate_view_0_0_100_10_10_initstate_0"
+    },
+    {
+      "lerobot_task_id": 750,
+      "classification_id": 751,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate_view_0_0_100_10_350_initstate_0"
+    },
+    {
+      "lerobot_task_id": 751,
+      "classification_id": 752,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate_view_0_0_100_10_352_initstate_0"
+    },
+    {
+      "lerobot_task_id": 752,
+      "classification_id": 753,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate_view_0_0_100_10_354_initstate_0"
+    },
+    {
+      "lerobot_task_id": 753,
+      "classification_id": 754,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate_view_0_0_100_10_356_initstate_0"
+    },
+    {
+      "lerobot_task_id": 754,
+      "classification_id": 755,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate_view_0_0_100_10_358_initstate_0"
+    },
+    {
+      "lerobot_task_id": 755,
+      "classification_id": 756,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate_view_61_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 756,
+      "classification_id": 757,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate_view_61_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 757,
+      "classification_id": 758,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate_view_62_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 758,
+      "classification_id": 759,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate_view_63_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 759,
+      "classification_id": 760,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate_view_63_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 760,
+      "classification_id": 761,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate_view_64_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 761,
+      "classification_id": 762,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate_view_64_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 762,
+      "classification_id": 763,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate_view_65_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 763,
+      "classification_id": 764,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate_view_65_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 764,
+      "classification_id": 765,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate_view_66_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 765,
+      "classification_id": 766,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate_view_66_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 766,
+      "classification_id": 767,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate_view_67_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 767,
+      "classification_id": 768,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate_view_68_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 768,
+      "classification_id": 769,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate_view_68_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 769,
+      "classification_id": 770,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate_view_69_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 770,
+      "classification_id": 771,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate_view_69_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 771,
+      "classification_id": 772,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate_view_70_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 772,
+      "classification_id": 773,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate_view_70_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 773,
+      "classification_id": 774,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate_view_71_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 774,
+      "classification_id": 775,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate_view_71_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 775,
+      "classification_id": 776,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate_view_72_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 776,
+      "classification_id": 777,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate_view_72_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 777,
+      "classification_id": 778,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate_view_73_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 778,
+      "classification_id": 779,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate_view_73_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 779,
+      "classification_id": 780,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate_view_74_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 780,
+      "classification_id": 781,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate_view_74_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 781,
+      "classification_id": 782,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate_view_75_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 782,
+      "classification_id": 783,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate_view_75_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 783,
+      "classification_id": 784,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate_view_0_0_151_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 784,
+      "classification_id": 785,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate_view_0_0_152_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 785,
+      "classification_id": 786,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate_view_0_0_154_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 786,
+      "classification_id": 787,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate_view_0_0_155_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 787,
+      "classification_id": 788,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate_view_0_0_156_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 788,
+      "classification_id": 789,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate_view_0_0_157_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 789,
+      "classification_id": 790,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate_view_0_0_158_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 790,
+      "classification_id": 791,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate_view_0_0_159_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 791,
+      "classification_id": 792,
+      "difficulty": 4,
+      "name": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate_view_0_0_160_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 792,
+      "classification_id": 793,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate_view_0_0_100_350_2_initstate_0"
+    },
+    {
+      "lerobot_task_id": 793,
+      "classification_id": 794,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate_view_0_0_100_350_4_initstate_0"
+    },
+    {
+      "lerobot_task_id": 794,
+      "classification_id": 795,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate_view_0_0_100_350_6_initstate_0"
+    },
+    {
+      "lerobot_task_id": 795,
+      "classification_id": 796,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate_view_0_0_100_350_8_initstate_0"
+    },
+    {
+      "lerobot_task_id": 796,
+      "classification_id": 797,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate_view_0_0_100_350_350_initstate_0"
+    },
+    {
+      "lerobot_task_id": 797,
+      "classification_id": 798,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate_view_0_0_100_350_352_initstate_0"
+    },
+    {
+      "lerobot_task_id": 798,
+      "classification_id": 799,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate_view_0_0_100_350_354_initstate_0"
+    },
+    {
+      "lerobot_task_id": 799,
+      "classification_id": 800,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate_view_0_0_100_350_356_initstate_0"
+    },
+    {
+      "lerobot_task_id": 800,
+      "classification_id": 801,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate_view_0_0_100_350_358_initstate_0"
+    },
+    {
+      "lerobot_task_id": 801,
+      "classification_id": 802,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate_view_285_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 802,
+      "classification_id": 803,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate_view_285_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 803,
+      "classification_id": 804,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate_view_286_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 804,
+      "classification_id": 805,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate_view_287_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 805,
+      "classification_id": 806,
+      "difficulty": 4,
+      "name": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate_view_287_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 806,
+      "classification_id": 807,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate_view_288_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 807,
+      "classification_id": 808,
+      "difficulty": 4,
+      "name": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate_view_288_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 808,
+      "classification_id": 809,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate_view_289_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 809,
+      "classification_id": 810,
+      "difficulty": 5,
+      "name": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate_view_289_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 810,
+      "classification_id": 811,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate_view_290_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 811,
+      "classification_id": 812,
+      "difficulty": 4,
+      "name": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate_view_290_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 812,
+      "classification_id": 813,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate_view_291_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 813,
+      "classification_id": 814,
+      "difficulty": 4,
+      "name": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate_view_291_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 814,
+      "classification_id": 815,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate_view_292_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 815,
+      "classification_id": 816,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate_view_293_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 816,
+      "classification_id": 817,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate_view_293_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 817,
+      "classification_id": 818,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate_view_294_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 818,
+      "classification_id": 819,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate_view_294_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 819,
+      "classification_id": 820,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate_view_295_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 820,
+      "classification_id": 821,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate_view_295_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 821,
+      "classification_id": 822,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate_view_296_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 822,
+      "classification_id": 823,
+      "difficulty": 4,
+      "name": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate_view_296_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 823,
+      "classification_id": 824,
+      "difficulty": 4,
+      "name": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate_view_297_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 824,
+      "classification_id": 825,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate_view_297_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 825,
+      "classification_id": 826,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate_view_298_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 826,
+      "classification_id": 827,
+      "difficulty": 4,
+      "name": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate_view_298_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 827,
+      "classification_id": 828,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate_view_299_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 828,
+      "classification_id": 829,
+      "difficulty": 4,
+      "name": "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate_view_299_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 829,
+      "classification_id": 830,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_next_to_the_cookie_box_and_place_it_on_the_plate_view_0_0_161_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 830,
+      "classification_id": 831,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_next_to_the_cookie_box_and_place_it_on_the_plate_view_0_0_162_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 831,
+      "classification_id": 832,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_next_to_the_cookie_box_and_place_it_on_the_plate_view_0_0_163_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 832,
+      "classification_id": 833,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_next_to_the_cookie_box_and_place_it_on_the_plate_view_0_0_164_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 833,
+      "classification_id": 834,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_next_to_the_cookie_box_and_place_it_on_the_plate_view_0_0_165_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 834,
+      "classification_id": 835,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_next_to_the_cookie_box_and_place_it_on_the_plate_view_0_0_166_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 835,
+      "classification_id": 836,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_next_to_the_cookie_box_and_place_it_on_the_plate_view_0_0_167_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 836,
+      "classification_id": 837,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_next_to_the_cookie_box_and_place_it_on_the_plate_view_0_0_168_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 837,
+      "classification_id": 838,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_next_to_the_cookie_box_and_place_it_on_the_plate_view_0_0_169_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 838,
+      "classification_id": 839,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_next_to_the_cookie_box_and_place_it_on_the_plate_view_0_0_170_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 839,
+      "classification_id": 840,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_next_to_the_cookie_box_and_place_it_on_the_plate_view_0_0_100_352_10_initstate_0"
+    },
+    {
+      "lerobot_task_id": 840,
+      "classification_id": 841,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_next_to_the_cookie_box_and_place_it_on_the_plate_view_0_0_100_352_350_initstate_0"
+    },
+    {
+      "lerobot_task_id": 841,
+      "classification_id": 842,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_next_to_the_cookie_box_and_place_it_on_the_plate_view_0_0_100_352_352_initstate_0"
+    },
+    {
+      "lerobot_task_id": 842,
+      "classification_id": 843,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_next_to_the_cookie_box_and_place_it_on_the_plate_view_300_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 843,
+      "classification_id": 844,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_next_to_the_cookie_box_and_place_it_on_the_plate_view_300_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 844,
+      "classification_id": 845,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_next_to_the_cookie_box_and_place_it_on_the_plate_view_301_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 845,
+      "classification_id": 846,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_next_to_the_cookie_box_and_place_it_on_the_plate_view_301_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 846,
+      "classification_id": 847,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_next_to_the_cookie_box_and_place_it_on_the_plate_view_302_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 847,
+      "classification_id": 848,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_next_to_the_cookie_box_and_place_it_on_the_plate_view_302_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 848,
+      "classification_id": 849,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_next_to_the_cookie_box_and_place_it_on_the_plate_view_303_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 849,
+      "classification_id": 850,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_next_to_the_cookie_box_and_place_it_on_the_plate_view_303_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 850,
+      "classification_id": 851,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_next_to_the_cookie_box_and_place_it_on_the_plate_view_304_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 851,
+      "classification_id": 852,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_next_to_the_cookie_box_and_place_it_on_the_plate_view_305_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 852,
+      "classification_id": 853,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_next_to_the_cookie_box_and_place_it_on_the_plate_view_305_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 853,
+      "classification_id": 854,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_next_to_the_cookie_box_and_place_it_on_the_plate_view_306_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 854,
+      "classification_id": 855,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_next_to_the_cookie_box_and_place_it_on_the_plate_view_306_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 855,
+      "classification_id": 856,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_next_to_the_cookie_box_and_place_it_on_the_plate_view_307_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 856,
+      "classification_id": 857,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_next_to_the_cookie_box_and_place_it_on_the_plate_view_307_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 857,
+      "classification_id": 858,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_next_to_the_cookie_box_and_place_it_on_the_plate_view_308_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 858,
+      "classification_id": 859,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_next_to_the_cookie_box_and_place_it_on_the_plate_view_308_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 859,
+      "classification_id": 860,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_next_to_the_cookie_box_and_place_it_on_the_plate_view_309_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 860,
+      "classification_id": 861,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_next_to_the_cookie_box_and_place_it_on_the_plate_view_309_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 861,
+      "classification_id": 862,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_next_to_the_cookie_box_and_place_it_on_the_plate_view_310_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 862,
+      "classification_id": 863,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_next_to_the_cookie_box_and_place_it_on_the_plate_view_310_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 863,
+      "classification_id": 864,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_next_to_the_cookie_box_and_place_it_on_the_plate_view_311_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 864,
+      "classification_id": 865,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_next_to_the_cookie_box_and_place_it_on_the_plate_view_311_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 865,
+      "classification_id": 866,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_next_to_the_cookie_box_and_place_it_on_the_plate_view_312_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 866,
+      "classification_id": 867,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_next_to_the_cookie_box_and_place_it_on_the_plate_view_312_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 867,
+      "classification_id": 868,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_next_to_the_cookie_box_and_place_it_on_the_plate_view_313_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 868,
+      "classification_id": 869,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_next_to_the_cookie_box_and_place_it_on_the_plate_view_313_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 869,
+      "classification_id": 870,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_next_to_the_cookie_box_and_place_it_on_the_plate_view_314_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 870,
+      "classification_id": 871,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_next_to_the_cookie_box_and_place_it_on_the_plate_view_314_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 871,
+      "classification_id": 872,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate_view_0_0_171_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 872,
+      "classification_id": 873,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate_view_0_0_172_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 873,
+      "classification_id": 874,
+      "difficulty": 4,
+      "name": "pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate_view_0_0_173_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 874,
+      "classification_id": 875,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate_view_0_0_174_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 875,
+      "classification_id": 876,
+      "difficulty": 5,
+      "name": "pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate_view_0_0_175_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 876,
+      "classification_id": 877,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate_view_0_0_176_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 877,
+      "classification_id": 878,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate_view_0_0_177_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 878,
+      "classification_id": 879,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate_view_0_0_178_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 879,
+      "classification_id": 880,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate_view_0_0_179_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 880,
+      "classification_id": 881,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate_view_0_0_180_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 881,
+      "classification_id": 882,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate_view_0_0_100_354_8_initstate_0"
+    },
+    {
+      "lerobot_task_id": 882,
+      "classification_id": 883,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate_view_0_0_100_354_350_initstate_0"
+    },
+    {
+      "lerobot_task_id": 883,
+      "classification_id": 884,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate_view_0_0_100_354_354_initstate_0"
+    },
+    {
+      "lerobot_task_id": 884,
+      "classification_id": 885,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate_view_0_0_100_354_356_initstate_0"
+    },
+    {
+      "lerobot_task_id": 885,
+      "classification_id": 886,
+      "difficulty": 4,
+      "name": "pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate_view_315_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 886,
+      "classification_id": 887,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate_view_315_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 887,
+      "classification_id": 888,
+      "difficulty": 4,
+      "name": "pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate_view_316_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 888,
+      "classification_id": 889,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate_view_316_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 889,
+      "classification_id": 890,
+      "difficulty": 4,
+      "name": "pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate_view_317_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 890,
+      "classification_id": 891,
+      "difficulty": 4,
+      "name": "pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate_view_317_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 891,
+      "classification_id": 892,
+      "difficulty": 4,
+      "name": "pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate_view_318_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 892,
+      "classification_id": 893,
+      "difficulty": 5,
+      "name": "pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate_view_318_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 893,
+      "classification_id": 894,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate_view_319_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 894,
+      "classification_id": 895,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate_view_319_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 895,
+      "classification_id": 896,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate_view_320_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 896,
+      "classification_id": 897,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate_view_320_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 897,
+      "classification_id": 898,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate_view_321_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 898,
+      "classification_id": 899,
+      "difficulty": 5,
+      "name": "pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate_view_321_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 899,
+      "classification_id": 900,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate_view_322_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 900,
+      "classification_id": 901,
+      "difficulty": 4,
+      "name": "pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate_view_322_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 901,
+      "classification_id": 902,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate_view_323_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 902,
+      "classification_id": 903,
+      "difficulty": 5,
+      "name": "pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate_view_323_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 903,
+      "classification_id": 904,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate_view_324_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 904,
+      "classification_id": 905,
+      "difficulty": 4,
+      "name": "pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate_view_324_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 905,
+      "classification_id": 906,
+      "difficulty": 4,
+      "name": "pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate_view_325_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 906,
+      "classification_id": 907,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate_view_325_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 907,
+      "classification_id": 908,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate_view_326_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 908,
+      "classification_id": 909,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate_view_326_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 909,
+      "classification_id": 910,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate_view_327_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 910,
+      "classification_id": 911,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate_view_328_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 911,
+      "classification_id": 912,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate_view_328_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 912,
+      "classification_id": 913,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate_view_329_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 913,
+      "classification_id": 914,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate_view_329_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 914,
+      "classification_id": 915,
+      "difficulty": 4,
+      "name": "pick_up_the_black_bowl_next_to_the_plate_and_place_it_on_the_plate_view_0_0_181_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 915,
+      "classification_id": 916,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_next_to_the_plate_and_place_it_on_the_plate_view_0_0_182_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 916,
+      "classification_id": 917,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_next_to_the_plate_and_place_it_on_the_plate_view_0_0_183_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 917,
+      "classification_id": 918,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_next_to_the_plate_and_place_it_on_the_plate_view_0_0_184_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 918,
+      "classification_id": 919,
+      "difficulty": 4,
+      "name": "pick_up_the_black_bowl_next_to_the_plate_and_place_it_on_the_plate_view_0_0_185_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 919,
+      "classification_id": 920,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_next_to_the_plate_and_place_it_on_the_plate_view_0_0_186_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 920,
+      "classification_id": 921,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_next_to_the_plate_and_place_it_on_the_plate_view_0_0_187_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 921,
+      "classification_id": 922,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_next_to_the_plate_and_place_it_on_the_plate_view_0_0_188_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 922,
+      "classification_id": 923,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_next_to_the_plate_and_place_it_on_the_plate_view_0_0_189_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 923,
+      "classification_id": 924,
+      "difficulty": 4,
+      "name": "pick_up_the_black_bowl_next_to_the_plate_and_place_it_on_the_plate_view_0_0_190_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 924,
+      "classification_id": 925,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_next_to_the_plate_and_place_it_on_the_plate_view_0_0_100_356_6_initstate_0"
+    },
+    {
+      "lerobot_task_id": 925,
+      "classification_id": 926,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_next_to_the_plate_and_place_it_on_the_plate_view_0_0_100_356_8_initstate_0"
+    },
+    {
+      "lerobot_task_id": 926,
+      "classification_id": 927,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_next_to_the_plate_and_place_it_on_the_plate_view_0_0_100_356_10_initstate_0"
+    },
+    {
+      "lerobot_task_id": 927,
+      "classification_id": 928,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_next_to_the_plate_and_place_it_on_the_plate_view_0_0_100_356_350_initstate_0"
+    },
+    {
+      "lerobot_task_id": 928,
+      "classification_id": 929,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_next_to_the_plate_and_place_it_on_the_plate_view_330_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 929,
+      "classification_id": 930,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_next_to_the_plate_and_place_it_on_the_plate_view_330_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 930,
+      "classification_id": 931,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_next_to_the_plate_and_place_it_on_the_plate_view_331_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 931,
+      "classification_id": 932,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_next_to_the_plate_and_place_it_on_the_plate_view_331_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 932,
+      "classification_id": 933,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_next_to_the_plate_and_place_it_on_the_plate_view_332_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 933,
+      "classification_id": 934,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_next_to_the_plate_and_place_it_on_the_plate_view_332_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 934,
+      "classification_id": 935,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_next_to_the_plate_and_place_it_on_the_plate_view_333_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 935,
+      "classification_id": 936,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_next_to_the_plate_and_place_it_on_the_plate_view_333_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 936,
+      "classification_id": 937,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_next_to_the_plate_and_place_it_on_the_plate_view_334_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 937,
+      "classification_id": 938,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_next_to_the_plate_and_place_it_on_the_plate_view_334_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 938,
+      "classification_id": 939,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_next_to_the_plate_and_place_it_on_the_plate_view_335_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 939,
+      "classification_id": 940,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_next_to_the_plate_and_place_it_on_the_plate_view_335_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 940,
+      "classification_id": 941,
+      "difficulty": 4,
+      "name": "pick_up_the_black_bowl_next_to_the_plate_and_place_it_on_the_plate_view_336_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 941,
+      "classification_id": 942,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_next_to_the_plate_and_place_it_on_the_plate_view_338_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 942,
+      "classification_id": 943,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_next_to_the_plate_and_place_it_on_the_plate_view_338_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 943,
+      "classification_id": 944,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_next_to_the_plate_and_place_it_on_the_plate_view_340_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 944,
+      "classification_id": 945,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_next_to_the_plate_and_place_it_on_the_plate_view_340_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 945,
+      "classification_id": 946,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_next_to_the_plate_and_place_it_on_the_plate_view_343_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 946,
+      "classification_id": 947,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_next_to_the_plate_and_place_it_on_the_plate_view_344_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 947,
+      "classification_id": 948,
+      "difficulty": 4,
+      "name": "pick_up_the_black_bowl_on_the_wooden_cabinet_and_place_it_on_the_plate_view_0_0_191_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 948,
+      "classification_id": 949,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_wooden_cabinet_and_place_it_on_the_plate_view_0_0_192_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 949,
+      "classification_id": 950,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_on_the_wooden_cabinet_and_place_it_on_the_plate_view_0_0_193_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 950,
+      "classification_id": 951,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_on_the_wooden_cabinet_and_place_it_on_the_plate_view_0_0_194_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 951,
+      "classification_id": 952,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_wooden_cabinet_and_place_it_on_the_plate_view_0_0_195_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 952,
+      "classification_id": 953,
+      "difficulty": 4,
+      "name": "pick_up_the_black_bowl_on_the_wooden_cabinet_and_place_it_on_the_plate_view_0_0_196_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 953,
+      "classification_id": 954,
+      "difficulty": 4,
+      "name": "pick_up_the_black_bowl_on_the_wooden_cabinet_and_place_it_on_the_plate_view_0_0_197_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 954,
+      "classification_id": 955,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_on_the_wooden_cabinet_and_place_it_on_the_plate_view_0_0_198_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 955,
+      "classification_id": 956,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_wooden_cabinet_and_place_it_on_the_plate_view_0_0_199_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 956,
+      "classification_id": 957,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_on_the_wooden_cabinet_and_place_it_on_the_plate_view_0_0_200_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 957,
+      "classification_id": 958,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_on_the_wooden_cabinet_and_place_it_on_the_plate_view_0_0_100_358_6_initstate_0"
+    },
+    {
+      "lerobot_task_id": 958,
+      "classification_id": 959,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_on_the_wooden_cabinet_and_place_it_on_the_plate_view_0_0_100_358_8_initstate_0"
+    },
+    {
+      "lerobot_task_id": 959,
+      "classification_id": 960,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_on_the_wooden_cabinet_and_place_it_on_the_plate_view_0_0_100_358_10_initstate_0"
+    },
+    {
+      "lerobot_task_id": 960,
+      "classification_id": 961,
+      "difficulty": 4,
+      "name": "pick_up_the_black_bowl_on_the_wooden_cabinet_and_place_it_on_the_plate_view_0_0_100_358_350_initstate_0"
+    },
+    {
+      "lerobot_task_id": 961,
+      "classification_id": 962,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_wooden_cabinet_and_place_it_on_the_plate_view_0_0_100_358_352_initstate_0"
+    },
+    {
+      "lerobot_task_id": 962,
+      "classification_id": 963,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_wooden_cabinet_and_place_it_on_the_plate_view_0_0_100_358_354_initstate_0"
+    },
+    {
+      "lerobot_task_id": 963,
+      "classification_id": 964,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_on_the_wooden_cabinet_and_place_it_on_the_plate_view_0_0_100_358_356_initstate_0"
+    },
+    {
+      "lerobot_task_id": 964,
+      "classification_id": 965,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_wooden_cabinet_and_place_it_on_the_plate_view_0_0_100_358_358_initstate_0"
+    },
+    {
+      "lerobot_task_id": 965,
+      "classification_id": 966,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_on_the_wooden_cabinet_and_place_it_on_the_plate_view_345_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 966,
+      "classification_id": 967,
+      "difficulty": 5,
+      "name": "pick_up_the_black_bowl_on_the_wooden_cabinet_and_place_it_on_the_plate_view_345_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 967,
+      "classification_id": 968,
+      "difficulty": 2,
+      "name": "pick_up_the_black_bowl_on_the_wooden_cabinet_and_place_it_on_the_plate_view_346_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 968,
+      "classification_id": 969,
+      "difficulty": 5,
+      "name": "pick_up_the_black_bowl_on_the_wooden_cabinet_and_place_it_on_the_plate_view_346_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 969,
+      "classification_id": 970,
+      "difficulty": 5,
+      "name": "pick_up_the_black_bowl_on_the_wooden_cabinet_and_place_it_on_the_plate_view_347_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 970,
+      "classification_id": 971,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_on_the_wooden_cabinet_and_place_it_on_the_plate_view_348_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 971,
+      "classification_id": 972,
+      "difficulty": 5,
+      "name": "pick_up_the_black_bowl_on_the_wooden_cabinet_and_place_it_on_the_plate_view_348_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 972,
+      "classification_id": 973,
+      "difficulty": 1,
+      "name": "pick_up_the_black_bowl_on_the_wooden_cabinet_and_place_it_on_the_plate_view_349_0_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 973,
+      "classification_id": 974,
+      "difficulty": 4,
+      "name": "pick_up_the_black_bowl_on_the_wooden_cabinet_and_place_it_on_the_plate_view_349_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 974,
+      "classification_id": 975,
+      "difficulty": 5,
+      "name": "pick_up_the_black_bowl_on_the_wooden_cabinet_and_place_it_on_the_plate_view_350_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 975,
+      "classification_id": 976,
+      "difficulty": 4,
+      "name": "pick_up_the_black_bowl_on_the_wooden_cabinet_and_place_it_on_the_plate_view_351_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 976,
+      "classification_id": 977,
+      "difficulty": 5,
+      "name": "pick_up_the_black_bowl_on_the_wooden_cabinet_and_place_it_on_the_plate_view_352_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 977,
+      "classification_id": 978,
+      "difficulty": 4,
+      "name": "pick_up_the_black_bowl_on_the_wooden_cabinet_and_place_it_on_the_plate_view_353_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 978,
+      "classification_id": 979,
+      "difficulty": 4,
+      "name": "pick_up_the_black_bowl_on_the_wooden_cabinet_and_place_it_on_the_plate_view_354_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 979,
+      "classification_id": 980,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_on_the_wooden_cabinet_and_place_it_on_the_plate_view_355_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 980,
+      "classification_id": 981,
+      "difficulty": 5,
+      "name": "pick_up_the_black_bowl_on_the_wooden_cabinet_and_place_it_on_the_plate_view_356_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 981,
+      "classification_id": 982,
+      "difficulty": 4,
+      "name": "pick_up_the_black_bowl_on_the_wooden_cabinet_and_place_it_on_the_plate_view_357_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 982,
+      "classification_id": 983,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_on_the_wooden_cabinet_and_place_it_on_the_plate_view_358_15_100_0_0_initstate_0"
+    },
+    {
+      "lerobot_task_id": 983,
+      "classification_id": 984,
+      "difficulty": 3,
+      "name": "pick_up_the_black_bowl_on_the_wooden_cabinet_and_place_it_on_the_plate_view_359_15_100_0_0_initstate_0"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "libero_spatial": [
+    {"id": 1, "name": "pick_bowl_table_1", "category": "Background Textures", "difficulty_level": 2},
+    {"id": 2, "name": "pick_bowl_view_0_0_100_2_352_initstate_0", "category": "Camera Viewpoints", "difficulty_level": 1},
+    {"id": 3, "name": "pick_bowl_view_30_0_100_0_0_initstate_0", "category": "Camera Viewpoints", "difficulty_level": 3},
+    {"id": 4, "name": "pick_bowl_view_15_0_100_0_0_initstate_0", "category": "Camera Viewpoints", "difficulty_level": 1},
+    {"id": 5, "name": "pick_bowl_light_11", "category": "Light Conditions", "difficulty_level": null}
+  ],
+  "libero_object": [
+    {"id": 1, "name": "pick_soup_view_0_0_100_2_352_initstate_0", "category": "Camera Viewpoints", "difficulty_level": 2}
+  ]
+}

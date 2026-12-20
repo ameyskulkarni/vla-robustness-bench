@@ -1,0 +1,31 @@
+# Run A: the baseline. SmolVLA fine-tuned on clean LIBERO-Spatial demonstrations with the default
+# recipe and no augmentation. Run B will be a copy of this file with another name and an
+# `augment` block; nothing else may differ.
+#
+# Settings that no run may change (rename map, bf16 autocast, no Hub upload) are in
+# scripts/train.py, not here.
+
+name: run_a
+seed: 1000
+
+# 30,000 steps is about 4.8 h at the 1.73 steps/s measured in docs/setup_notes.md. It is also
+# SmolVLA's configured learning-rate decay length, so the schedule (1,000 warmup steps, then cosine
+# decay) runs as designed and is not rescaled.
+# In epochs: 30,000 x 32 / 52,970 Spatial frames = about 18.
+steps: 30000
+batch_size: 32
+
+# Checkpoints at 5k, 10k, ... 30k: 6 x 1.26 GB = 7.6 GB per run. The early ones let you check
+# the policy before the run ends, and a crash costs at most 5,000 steps (about 48 min).
+save_freq: 5000
+log_freq: 100
+
+# Pinned Hugging Face commits (from docs/setup_notes.md), so a later upload can't change the run.
+policy_path: lerobot/smolvla_base
+policy_revision: "5e8d12a6e2975b0e5e5fce7c8caf47c371d257b6"
+dataset_repo_id: lerobot/libero
+dataset_revision: "a1aaacb7f6cd6ee5fb43120f673cebb0cfea7dd4"
+
+# Both paths are relative to the repo root.
+episodes_file: configs/data/spatial_episodes.json
+output_root: outputs/train

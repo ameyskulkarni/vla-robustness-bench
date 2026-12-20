@@ -271,6 +271,129 @@ lerobot-train \
 watch -n 2 nvidia-smi             # peak GPU memory at batch 32
 ```
 
+### What these commands do and why
+
+This section explains the two commands above in detail. The facts below were checked against the pinned LeRobot commit (`09227cf`), the checkpoints' `config.json` files and the dataset's `meta/info.json`. If you upgrade LeRobot, check them again.
+
+#### Why this phase exists
+
+Every later phase depends on two questions that can only be answered by running things:
+
+1. **Does the whole chain work?** Simulator → camera images → policy → actions → simulator, plus dataset → training step → GPU. Finding a broken link now costs minutes. Finding it in hour 5 of a training run costs a night.
+2. **How fast is it on this machine?** The weekend schedule has fixed time slots. Training steps per second decides how many steps Runs A and B get. Seconds per episode decides how many evaluation episodes Phases 3 and 6 can afford. Without measured numbers, every later step count is a guess.
+
+So command 1 tests the evaluation path, command 2 tests the training path, and both act as stopwatches. Neither result is a project result.
+
+#### The pieces involved
+
+| Piece | What it is | Its role in this project |
+| --- | --- | --- |
+| **LIBERO** | A benchmark of tabletop tasks for a simulated Franka Panda arm, built on robosuite and the MuJoCo physics engine. Four suites of 10 tasks each | The test bench. Each task has a language instruction and a goal check written in a task file (BDDL) |
+| **LIBERO-Spatial** | The suite where the objects are the same but their layout changes, so the policy must use spatial words ("the bowl *between the plate and the ramekin*") | The only suite in v1. Task 0 is "pick up the black bowl between the plate and the ramekin and place it on the plate" |
+| **`lerobot/libero`** | A Hugging Face dataset of human teleoperated demonstrations: 1,693 episodes, about 273k frames, 40 tasks (all four suites), recorded at 10 fps | Training data for Runs A and B. Phase 4 keeps only the Spatial episodes; the speed test uses the whole dataset, which doesn't change speed |
+| **`lerobot/smolvla_base`** | SmolVLA after pretraining on community robot data (a different arm: 6-dim state and actions, 3 cameras). It has never seen LIBERO | The starting point for your own training runs |
+| **`lerobot/smolvla_libero`** | SmolVLA already fine-tuned on LIBERO by the LeRobot team | A known-good model: if it fails, the setup is broken, not the model. Phase 3 measures how its camera robustness holds up |
+| **`lerobot-eval`, `lerobot-train`** | LeRobot's command-line programs for evaluation and training | You call them with flags; you don't modify them. Your own code (Phase 5) plugs into them |
+
+#### Command 1, flag by flag
+
+| Flag | Meaning | Why this value |
+| --- | --- | --- |
+| `--policy.path=lerobot/smolvla_libero` | Download (once, into the Hugging Face cache) and load this checkpoint | A model that should already succeed, so failures point at the setup |
+| `--policy.n_action_steps=10` | Execute 10 actions of each predicted 50-action chunk, then re-plan | A fixed setting for the whole project. This checkpoint already defaults to 10, but passing it explicitly means a checkpoint default can never change it |
+| `--policy.device=cuda` | Run the network on the GPU | CPU inference would be far too slow |
+| `--env.type=libero --env.task=libero_spatial` | Build a LIBERO env from the Spatial suite | The suite v1 studies |
+| `--env.task_ids='[0]'` | Only task 0 (ids start at 0 here) | One task is enough for a smoke test |
+| `--rename_map=...` | Rename the env's camera keys to the names the policy was trained with | See "Camera keys" above; without it the policy finds none of its image inputs |
+| `--eval.n_episodes=5 --eval.batch_size=1` | 5 attempts, one simulator at a time | Small and simple. `batch_size>1` runs several simulators in parallel, which is faster but makes per-episode timing harder to read |
+| `--seed=1000` | Seed for the environment and the noise used by the policy | Same seed means same initial scenes, so runs are comparable |
+| `--output_dir=outputs/smoke/eval_public` | Where the JSON and videos go | `outputs/` is gitignored, so videos never reach git |
+
+#### What happens inside one evaluation episode
+
+1. **Reset.** The env loads task 0 and places the objects using one of the task's fixed initial states (episode *i* uses initial state *i*). It then sends 10 "do nothing" actions so objects settle under gravity before the policy sees anything.
+2. **Observe.** The env returns:
+   - two 360×360 RGB images (LeRobot's LIBERO render size; the training dataset stores 256×256, and SmolVLA resizes both to 512×512), `observation.images.image` (agentview, the third-person camera) and `observation.images.image2` (wrist camera), rotated 180° by LeRobot because MuJoCo renders them upside down;
+   - an 8-dim state: gripper position (3), gripper orientation as axis-angle (3), and the two finger positions (2);
+   - the task sentence.
+3. **Rename and preprocess.** The rename map turns `image`/`image2` into `camera1`/`camera2`. LeRobot's preprocessor normalizes the state with the training statistics, resizes each image to 512×512 with padding, and tokenizes the sentence.
+4. **Predict a chunk.** When the action queue is empty, SmolVLA runs once: the vision-language model reads the images, sentence and state, and the small *action expert* turns random noise into a chunk of 50 actions in 10 denoising steps (flow matching, see `docs/VLA Learning 2 Flow matching.md`). The first 10 actions go into a queue.
+5. **Act.** Each simulator step pops one action from the queue and sends it to the arm. An action is 7 numbers: change in gripper position (3), change in orientation (3), and gripper open/close (1). The controller runs at 20 Hz.
+6. **Check success.** After every step, LIBERO runs the task's goal check (for task 0: is the black bowl on the plate?). That check, not the policy, decides success. If it is true, the episode ends as a success.
+7. **Repeat** steps 2–6. When the queue empties after 10 steps, step 4 runs again with fresh images; this is closed-loop control. If 280 steps (14 simulated seconds; the longest Spatial demonstration is 193 steps) pass without success, the episode ends as a failure.
+
+So one episode makes at most 28 policy calls (280 / 10) and 280 physics steps. With `n_action_steps=50`, the policy would look at the scene only every 50 steps and could not correct a slip, which is why the score drops so much.
+
+#### Reading the eval output
+
+`eval_info.json` has three levels:
+
+- `per_task[k]`: one entry per task. `metrics.successes` is the list of per-episode results (`[true, true, ...]`), and `metrics.per_episode` repeats each one with its seed. **This is where the per-episode success is stored.**
+- `per_group.libero_spatial`: the same numbers averaged over the suite.
+- `overall`: everything combined, plus timing: `eval_s` (total seconds) and `eval_ep_s` (**seconds per episode, the number Phase 1 needs**).
+
+Every level has `pc_success` (success rate in %) and `pc_success_ci95`, a 95% Wilson confidence interval. Example from the first run on this machine: 5/5 successes gave `pc_success: 100.0` and `pc_success_ci95: [56.6, 100.0]`. Five out of five only shows the true rate is probably above 57%. That is why later phases use many more episodes, and why Phase 6 reports intervals and not single numbers.
+
+`eval_ep_s` was about 4 s, because all 5 episodes succeeded early. Failed episodes run all 280 steps and take longer, so when budgeting, use a slower per-episode time than the one from an all-success run.
+
+`videos/libero_spatial_0/eval_episode_*.mp4` shows what the policy did. Watch one and match it to the task sentence in `task_descriptions.json`.
+
+#### Command 2, flag by flag
+
+| Flag | Meaning | Why this value |
+| --- | --- | --- |
+| `--policy.path=lerobot/smolvla_base` | Start from the pretrained, not yet LIBERO-tuned, model | This is the real starting point of Runs A and B, so its speed is the one that matters |
+| `--policy.push_to_hub=false` | Don't upload checkpoints to the Hugging Face Hub | A throwaway run |
+| `--dataset.repo_id=lerobot/libero` | Train on this dataset (about 1.9 GB, downloaded once into the Hugging Face cache) | The training data of the project |
+| `--rename_map=...` | Same camera renaming, applied to dataset keys | The dataset uses the same key names as the env |
+| `--batch_size=32` | 32 training samples per step | The planned batch size; peak memory at this size decides whether it fits on the GPU |
+| `--steps=200 --log_freq=20` | Stop after 200 optimizer steps; print a log line every 20 | Long enough for the speed to settle after start-up, short enough to finish in minutes |
+| `--accelerator.mixed_precision=bf16` | Weights stay fp32; most math runs in bfloat16 (autocast) | Faster and lighter than fp32 while staying stable. A fixed project setting |
+| `--trackio.enable=false` | Don't start the experiment tracker | Not needed for a speed test |
+| `--output_dir=outputs/smoke/train_speed` | Logs, config and checkpoints go here | Gitignored |
+
+#### What happens inside one training step
+
+1. **Adapt the model to the dataset.** `smolvla_base` was pretrained with 6-dim actions and 3 cameras. LeRobot replaces its output feature with the dataset's 7-dim action. `camera3` has no data in LIBERO, so it is skipped (`empty_cameras=0`). Internally, states and actions are padded to 32 dims, so different robots fit the same network.
+2. **Load a batch.** The data loader (4 worker processes) picks 32 random frames. For each it decodes both camera images from the dataset's video files (on the CPU, because torchcodec is the CPU build) and also loads the **next 50 actions** as the target chunk.
+3. **Flow-matching loss.** For each sample, pick a random time *t* and blend the true action chunk with random noise according to *t*. The model sees the images, sentence, state and this noisy chunk, and predicts the direction from noise to the true chunk (the velocity). The loss is the mean squared error between predicted and true velocity.
+4. **Update.** Backpropagate, clip the gradients, and take one AdamW step. With `smolvla_base`'s own settings (`freeze_vision_encoder=true`, `train_expert_only=true`), only the action expert and the small input/output projections learn. The vision-language model stays frozen.
+
+#### Reading the training log
+
+Every 20 steps a line like this appears (from the first run on this machine, shortened):
+
+`step:40 smpl:1K ep:8 epch:0.00 loss:1.052 grdn:3.575 lr:9.4e-05 data_s:0.001 prep_s:0.002 updt_s:0.564 step_s:0.568 smp/s:56 mem_gb:7.14`
+
+The fields that matter most:
+
+| Field | Meaning |
+| --- | --- |
+| `loss` | The flow-matching loss. Should fall, but don't read much into it here (see below) |
+| `grdn` | Gradient norm before clipping. Huge or `nan` values mean unstable training |
+| `lr` | Current learning rate |
+| `updt_s` | Seconds for the forward + backward + optimizer step on the GPU |
+| `data_s` | Seconds the GPU waited for the next batch. If this is close to `updt_s` or larger, the CPU (video decoding) is the bottleneck, not the GPU |
+| `step_s` | Total seconds per step (about `data_s` + `prep_s` + `updt_s`); steps per second is 1 / `step_s` |
+| `smp/s` | Training samples per second (batch size / `step_s`) |
+| `mem_gb` | Peak GPU memory held by tensors (`torch.cuda.max_memory_allocated`), in GiB. `nvidia-smi` shows more, because it also counts PyTorch's cache and the CUDA context |
+
+**Steps per second ≈ 1 / (`updt_s` + `data_s`)**, or more simply: 200 divided by the wall-clock time from the first to the last log line. Ignore the first log line, which includes start-up.
+
+SmolVLA's schedule is a 1,000-step warmup followed by cosine decay over 30,000 steps. When a run is shorter than the decay length, LeRobot shrinks both to fit and logs `Auto-scaling LR scheduler: ...`. In this 200-step run the warmup became 6 steps and the decay 200 steps, so the learning rate peaked almost at once and fell to its minimum by the end. The loss going down only shows the pipeline learns; it doesn't predict final quality. This run is a stopwatch, not an experiment. Keep the auto-scaling in mind when choosing Phase 4's step count.
+
+`watch -n 2 nvidia-smi` in a second terminal shows GPU memory every 2 seconds. Write down the highest value. It tells you whether batch 32 fits (24 GB card, about 1.2 GB already used by the desktop), and whether Phase 3's evaluation can run on the GPU at the same time as Run A.
+
+#### From measurements to the plan
+
+`docs/setup_notes.md` turns the three numbers into budgets:
+
+- **Training steps in 8 hours** = 8 × 3600 × steps per second. Round down to leave room for checkpoint saving.
+- **Evaluation hours** = number of episodes × seconds per episode / 3600. Use a per-episode time that includes failures.
+- **Can they overlap?** Peak training memory + evaluation memory + desktop must stay under 24 GB.
+
+Phases 3–6 read their step and episode counts from those numbers.
+
 If the public checkpoint's name or revision differs in your LeRobot version, Claude Code should check the LeRobot LIBERO and simulation docs in the cloned repo (`docs/source/libero.mdx`, `docs/source/simulation.mdx`) and use the one listed there. If `smolvla_base` reports a camera-feature mismatch, inspect its `config.json` input features and adjust the rename map or `--policy.empty_cameras`, and explain the fix.
 
 **Files to create**
@@ -301,7 +424,9 @@ No Python yet: this phase is about understanding the tools you will wrap.
 
 **Concepts to understand first**
 
-- **Why a second env.** LIBERO-Plus installs under the same `libero` package name and uninstalls LeRobot's `hf-libero`. Keeping it separate means the training env never changes.
+- **Why a second env.** LIBERO-Plus installs under the same `libero` package name and uninstalls LeRobot's `hf-libero`, and it needs `robosuite==1.4.1` where `hf-libero` pins 1.4.0. One env can hold only one of each. Swapping them in a single env would make the same command mean different benchmarks depending on what was installed last. Keeping it separate means the training env never changes, and the env name tells you which benchmark you are running.
+- **Namespace packages and `PYTHONPATH`.** The fork's top-level `libero/` folder has no `__init__.py`, so Python treats it as a *namespace package*: it imports, but `libero.__file__` is `None`, and the real code lives one level down in `libero.libero`. Its `setup.py` uses `find_packages()`, which skips folders without `__init__.py`, so `pip install -e .` reports success but maps no package. LeRobot's own install (`docker/Dockerfile.sim`, stage `libero_plus_native`) therefore puts the clone's root on `PYTHONPATH`. Test imports from a neutral folder such as `~`: inside the clone, Python also searches the current folder and the import "works" for the wrong reason.
+- **One LIBERO config file per env.** On first import, LIBERO writes its task, init-state and asset paths to `$LIBERO_CONFIG_PATH/config.yaml` (default `~/.libero/config.yaml`), and both LIBEROs read the same default file. If `vla-plus` read `vla`'s file, LIBERO-Plus would look for task files in the original LIBERO and could silently run the original tasks. Setting `LIBERO_CONFIG_PATH=~/.libero-plus` in `vla-plus` gives it its own file.
 - **Registered variants.** LIBERO-Plus turns the 10 Spatial tasks into 2,402 variants across 7 perturbation categories. 376 of them are "Camera Viewpoints", with difficulty levels 1–5 (67, 133, 114, 40 and 22 variants). LeRobot runs them with `--env.type=libero_plus` and selects variants with `--env.task_ids`.
 - **`task_classification.json`.** Maps each variant id to its name, category and difficulty. Its ids start at 1; check whether LeRobot's `task_ids` start at 0. Confirm by comparing the task names LeRobot writes to `task_descriptions.json` with the names in the classification file. An off-by-one here silently evaluates the wrong tasks.
 - **One variant, one episode.** For LIBERO-Plus you evaluate many distinct variants once each, rather than one variant many times.
@@ -321,13 +446,31 @@ cd ~/projects
 git clone https://github.com/sylvestf/LIBERO-plus.git && cd LIBERO-plus
 git checkout 4976dc30028e805ff8094b55501d532c48fec182   # the revision LeRobot's docs count against
 pip install "robosuite==1.4.1" bddl easydict mujoco wand scikit-image gym
-pip install --no-deps -e .
-pip uninstall -y hf-libero
-python -c "import libero, os; print(os.path.dirname(libero.__file__))"   # must point into LIBERO-plus
+# pip now warns "hf-libero 0.1.6 requires robosuite==1.4.0": expected, it goes away with the uninstall below
+pip install --no-deps -e .     # registers the package with pip, but maps no files (see "Namespace packages")
+pip uninstall -y hf-libero     # so `import libero` can only mean the fork
+# Make the fork importable from anywhere, and give this env its own LIBERO config file
+conda env config vars set PYTHONPATH=$HOME/projects/LIBERO-plus LIBERO_CONFIG_PATH=$HOME/.libero-plus
+conda deactivate && conda activate vla-plus
+cd ~                           # test from a neutral folder, never from inside the clone
+# Import libero.libero, not libero: the top level is a namespace package and its __file__ is always None.
+# First import asks "Do you want to specify a custom path for the dataset folder? (Y/N)": answer N.
+python -c "import libero.libero as L, os; print(os.path.dirname(L.__file__))"   # ~/projects/LIBERO-plus/libero/libero
+cat ~/.libero-plus/config.yaml   # all five paths must point inside ~/projects/LIBERO-plus
+pip check                        # "No broken requirements found."
 
 # 2. Asset pack (large download): extract where the LIBERO-Plus README says
 hf download Sylvest/LIBERO-plus assets.zip --repo-type dataset --local-dir ~/projects/LIBERO-plus/_downloads
-# unzip into the package's assets folder, per the README and LeRobot's libero_plus docs
+cat ~/projects/LIBERO-plus/_downloads/.cache/huggingface/download/assets.zip.metadata | head -1
+# ^ revision; LeRobot's Dockerfile.sim pins dd2bd61b7d9a6fef1abc52d606e983b41886a149
+# The zip holds ~458k files (about 9 GB unpacked) under a long folder prefix ending in .../assets.
+# Scene XMLs are found relative to the package (libero/libero/assets), ignoring config.yaml, so the
+# folder must end up exactly there. Same steps as LeRobot's docker/Dockerfile.sim:
+cd ~/projects/LIBERO-plus/_downloads
+unzip -q assets.zip -d extract
+mv "$(find extract -type d -name assets | head -1)" ~/projects/LIBERO-plus/libero/libero/assets
+ls ~/projects/LIBERO-plus/libero/libero/assets          # scenes, textures, ... (not another assets/)
+rm -rf extract assets.zip                                # frees about 6.4 GB once the move worked
 
 # 3. Build the camera subset (Claude Code writes the script first)
 cd ~/projects/vla-robustness-bench
@@ -447,7 +590,8 @@ pytest tests/test_episodes.py tests/test_config.py -v
 # 2. Print the exact lerobot-train command without running it, and read every flag
 python scripts/train.py --run configs/runs/run_a_baseline.yaml --dry-run
 
-# 3. Launch overnight
+# 3. Launch overnight (`make train RUN=a` does these two lines)
+mkdir -p outputs/logs
 nohup python scripts/train.py --run configs/runs/run_a_baseline.yaml > outputs/logs/run_a.log 2>&1 &
 grep -i "trainable\|num_learnable" outputs/logs/run_a.log    # check the parameter count
 tail -f outputs/logs/run_a.log                                # loss should fall in the first 1k steps
@@ -468,6 +612,7 @@ tail -f outputs/logs/run_a.log                                # loss should fall
 **Checkpoint**
 
 - The dry-run command contains every fixed setting: `smolvla_base`, rename map, Spatial episodes only, bf16 autocast, seed, batch 32.
+- It also contains `--policy.input_features=null`. `smolvla_base` declares a 6-dim state and 3 cameras; without this flag the checkpoint keeps that declaration and `lerobot-eval` rejects it.
 - The log shows the trainable parameter count, and you can explain why it is much smaller than 450M.
 - The loss falls, and `outputs/train/run_a/checkpoints/` has a saved checkpoint by morning.
 - Optional sanity check on the first saved checkpoint: `bash scripts/eval.sh --policy outputs/train/run_a/checkpoints/005000/pretrained_model --bench clean --limit 1`.

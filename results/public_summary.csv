@@ -1,0 +1,8 @@
+run,bench,group,n,n_success,success_rate,ci_low,ci_high
+public,clean,overall,200,169,0.845000,0.788393,0.888604
+public,camera,overall,376,103,0.273936,0.231315,0.321130
+public,camera,level_1,67,18,0.268657,0.177222,0.385181
+public,camera,level_2,133,33,0.248120,0.182479,0.327903
+public,camera,level_3,114,30,0.263158,0.191000,0.350758
+public,camera,level_4,40,14,0.350000,0.221345,0.504941
+public,camera,level_5,22,8,0.363636,0.197332,0.570483
