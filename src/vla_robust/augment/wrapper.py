@@ -1,11 +1,13 @@
-"""Plug the augmentation into LeRobot's training dataset, for one camera only.
+"""Plug the augmentation into LeRobot's training dataset.
 
 LeRobot's own image transforms apply to every camera. We need to change the agentview and leave
 the wrist view alone, so we wrap the dataset: the wrapper asks the real dataset for a sample,
-changes one image, and passes everything else through.
+changes the agentview image, and passes everything else through. The one exception is view
+dropout: with ``wrist_dropout_p`` above 0 (Run C) it may also hide the wrist image, never both.
 
     data loader -> AgentviewAugmentedDataset -> LeRobotDataset -> video files
-                   (changes one image)
+                   (changes the agentview,
+                    sometimes hides one camera)
 
 This runs inside the data-loader worker processes, on the CPU, so the GPU doesn't wait for it as
 long as the workers keep up (``data_s`` in the training log stays near 0).
@@ -42,7 +44,14 @@ class AgentviewAugmentedDataset(torch.utils.data.Dataset[dict[str, Any]]):
         self._dataset = dataset
         self._cfg = cfg
         self._camera = CameraAugment(cfg, image_size=(height, width))
-        self._dropout = ViewDropout(cfg.view_dropout_p)
+        self._dropout = ViewDropout(cfg.view_dropout_p, cfg.wrist_dropout_p)
+        # The other camera of the dataset is the wrist view. Only needed if it can be hidden.
+        others = [key for key in camera_keys if key != cfg.camera_key]
+        if cfg.wrist_dropout_p > 0 and len(others) != 1:
+            raise ValueError(
+                f"wrist dropout needs exactly 2 cameras, the dataset has {camera_keys}"
+            )
+        self._wrist_key = others[0] if others else None
 
     def __len__(self) -> int:
         return len(self._dataset)
@@ -71,7 +80,15 @@ class AgentviewAugmentedDataset(torch.utils.data.Dataset[dict[str, Any]]):
         if not self._cfg.enabled:
             return item
         key = self._cfg.camera_key
-        return {**item, key: self._augment_image(item[key])}
+        item = {**item, key: self._augment_image(item[key])}
+        # Drawn after the image changes, in the same order as in Run B.
+        hidden = self._dropout.choose()
+        if hidden == "agentview":
+            item[key] = torch.zeros_like(item[key])
+        elif hidden == "wrist":
+            assert self._wrist_key is not None  # guaranteed by __init__
+            item[self._wrist_key] = torch.zeros_like(item[self._wrist_key])
+        return item
 
     def _augment_image(self, image: torch.Tensor) -> torch.Tensor:
         """Augment an image and return it in the dtype it came in.
@@ -82,6 +99,6 @@ class AgentviewAugmentedDataset(torch.utils.data.Dataset[dict[str, Any]]):
         """
         if image.dtype == torch.uint8:
             as_float = image.to(torch.float32) / 255.0
-            augmented = self._dropout(self._camera(as_float))
+            augmented = self._camera(as_float)
             return (augmented * 255.0).round().to(torch.uint8)
-        return self._dropout(self._camera(image))
+        return self._camera(image)

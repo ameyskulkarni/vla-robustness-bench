@@ -145,7 +145,15 @@ def log_run(cfg: RunConfig, episode_list: EpisodeList) -> None:
     )
     # Not a lerobot-train flag, so the printed command can't show it.
     augmented = cfg.augment is not None and cfg.augment.enabled
-    logger.info("Augmentation: %s", "on (agentview only)" if augmented else "off")
+    if not augmented:
+        logger.info("Augmentation: off")
+    else:
+        assert cfg.augment is not None
+        logger.info(
+            "Augmentation: on. Agentview changed; hidden in %.0f%% of samples, wrist in %.0f%%",
+            100 * cfg.augment.view_dropout_p,
+            100 * cfg.augment.wrist_dropout_p,
+        )
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:

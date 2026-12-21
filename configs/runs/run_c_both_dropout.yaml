@@ -1,0 +1,65 @@
+# Run C: Run B's exact recipe, plus the wrist camera is sometimes hidden too.
+#
+# Run B hid only the agentview (15% of samples) and came to depend on the wrist camera: with the
+# wrist view black it lost 40 points. Run C hides the wrist view in another 15% of samples, never
+# both at once, so the policy must be able to act from either camera alone.
+#
+#     agentview black 15% | wrist black 15% | both visible 70% | both black never
+#
+# Only the name and wrist_dropout_p may differ from run_b_augment.yaml. Check with:
+#     diff configs/runs/run_b_augment.yaml configs/runs/run_c_both_dropout.yaml
+
+name: run_c
+seed: 1000
+
+# 30,000 steps is about 4.8 h at the 1.73 steps/s measured in docs/setup_notes.md. It is also
+# SmolVLA's configured learning-rate decay length, so the schedule (1,000 warmup steps, then cosine
+# decay) runs as designed and is not rescaled.
+# In epochs: 30,000 x 32 / 52,970 Spatial frames = about 18.
+steps: 30000
+batch_size: 32
+
+# Checkpoints at 5k, 10k, ... 30k: 6 x 1.26 GB = 7.6 GB per run. The early ones let you check
+# the policy before the run ends, and a crash costs at most 5,000 steps (about 48 min).
+save_freq: 5000
+log_freq: 100
+
+# Pinned Hugging Face commits (from docs/setup_notes.md), so a later upload can't change the run.
+policy_path: lerobot/smolvla_base
+policy_revision: "5e8d12a6e2975b0e5e5fce7c8caf47c371d257b6"
+dataset_repo_id: lerobot/libero
+dataset_revision: "a1aaacb7f6cd6ee5fb43120f673cebb0cfea7dd4"
+
+# Both paths are relative to the repo root.
+episodes_file: configs/data/spatial_episodes.json
+output_root: outputs/train
+
+# Random changes to the third-person camera image, drawn again every time a frame is used.
+# Over about 18 epochs the policy sees each frame in about 18 versions. Every key is explained in
+# AugmentConfig (src/vla_robust/config.py). Look at the effect before training:
+#     make preview
+augment:
+  enabled: true
+  camera_key: observation.images.image   # agentview only; the wrist view (image2) stays untouched
+
+  # Geometry: imitates a moved camera
+  crop_scale: [0.8, 1.0]          # keep 80-100% of the area, then resize back (zooms in)
+  crop_ratio: [0.95, 1.05]        # nearly square, so objects keep their shape
+  perspective_distortion: 0.2     # tilt or pan
+  perspective_p: 0.5              # in half of the samples
+  rotation_degrees: 5             # camera roll
+
+  # Color: imitates different lighting
+  brightness: 0.3
+  contrast: 0.3
+  saturation: 0.3
+  hue: 0.05
+
+  # Sensor noise, about 5 of 255 gray levels
+  noise_std: 0.02
+
+  # Hide the whole image in 15% of samples, so the policy also learns from the wrist view
+  view_dropout_p: 0.15
+
+  # Hide the whole wrist image in another 15% of samples, never in the same sample as above
+  wrist_dropout_p: 0.15

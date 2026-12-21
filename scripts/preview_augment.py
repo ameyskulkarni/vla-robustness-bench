@@ -90,7 +90,8 @@ def main(argv: list[str] | None = None) -> int:
     samples = []
     for index in torch.randperm(len(plain))[: args.n].tolist():
         before, after = plain[index], augmented[index]
-        if not torch.equal(before[wrist], after[wrist]):
+        # The wrist view is either untouched or, with wrist dropout (Run C), entirely black.
+        if not (torch.equal(before[wrist], after[wrist]) or not after[wrist].any()):
             logger.error("frame %d: the wrist view changed; it must not", index)
             return 1
         samples.append((before[camera], after[camera], after[wrist]))
@@ -98,7 +99,14 @@ def main(argv: list[str] | None = None) -> int:
     args.out.parent.mkdir(parents=True, exist_ok=True)
     draw_grid(samples).savefig(args.out, dpi=110)
     dropped = sum(not after.any() for _, after, _ in samples)
-    logger.info("%d frames, %d with view dropout; wrist views unchanged", len(samples), dropped)
+    wrist_dropped = sum(not wrist_image.any() for _, _, wrist_image in samples)
+    logger.info(
+        "%d frames: %d with the agentview hidden, %d with the wrist hidden; other wrist views "
+        "unchanged",
+        len(samples),
+        dropped,
+        wrist_dropped,
+    )
     logger.info("Wrote %s", args.out)
     return 0
 

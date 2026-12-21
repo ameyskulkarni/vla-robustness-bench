@@ -38,7 +38,10 @@ class AugmentConfig:
         saturation: See brightness.
         hue: Shift the hue by a random amount in [-value, +value]; 0.5 is half the color wheel.
         noise_std: Standard deviation of the Gaussian noise, for pixels in [0, 1].
-        view_dropout_p: Probability of replacing the whole image with black.
+        view_dropout_p: Probability of replacing the whole agentview image with black.
+        wrist_dropout_p: Probability of replacing the whole wrist image with black instead. Never
+            both in one sample, so the two together must be at most 1. Optional in the YAML file,
+            because it was added after Runs A and B: left out, it is 0, which is what Run B did.
     """
 
     enabled: bool
@@ -54,6 +57,7 @@ class AugmentConfig:
     hue: float
     noise_std: float
     view_dropout_p: float
+    wrist_dropout_p: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -112,6 +116,7 @@ _AUGMENT_RANGES = {
     "noise_std": (0.0, 1.0),
     "view_dropout_p": (0.0, 1.0),
 }
+_AUGMENT_OPTIONAL = {"wrist_dropout_p": 0.0}
 _AUGMENT_PAIRS = {"crop_scale": (0.01, 1.0), "crop_ratio": (0.1, 10.0)}
 _STR_FIELDS = ("name", "policy_path", "policy_revision", "dataset_repo_id", "dataset_revision")
 
@@ -148,7 +153,7 @@ def _parse_augment(raw: object, where: str) -> AugmentConfig:
         # Also catches `augment:` with nothing under it, which would otherwise mean "no
         # augmentation" and quietly train a second baseline.
         raise ValueError(f"{where} must be a block of 'key: value' lines, got {raw!r}")
-    _check_keys(raw, AugmentConfig, where)
+    _check_keys(raw, AugmentConfig, where, optional=set(_AUGMENT_OPTIONAL))
     if not isinstance(raw["enabled"], bool):
         raise ValueError(f"{where}.enabled must be true or false, got {raw['enabled']!r}")
 
@@ -166,6 +171,11 @@ def _parse_augment(raw: object, where: str) -> AugmentConfig:
         if first > second:
             raise ValueError(f"{where}.{key} must be [smallest, largest], got {pair!r}")
         values[key] = (first, second)
+    for key, default in _AUGMENT_OPTIONAL.items():
+        values[key] = _check_number(raw.get(key, default), f"{where}.{key}", 0.0, 1.0)
+    if values["view_dropout_p"] + values["wrist_dropout_p"] > 1.0:
+        # The two never hide the same sample, so together they can cover at most every sample.
+        raise ValueError(f"{where}: view_dropout_p + wrist_dropout_p must be at most 1")
     return AugmentConfig(**values)
 
 

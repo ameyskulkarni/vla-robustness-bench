@@ -91,19 +91,23 @@ def test_same_seed_same_result_and_new_values_each_call() -> None:
 # ---------- view dropout ----------
 
 
-def test_dropout_rate() -> None:
+def test_dropout_rates_and_never_both() -> None:
     torch.manual_seed(0)
-    dropout, image = ViewDropout(0.15), torch.ones(1)
-    dropped = sum(dropout(image).item() == 0.0 for _ in range(10_000))
-    assert dropped / 10_000 == pytest.approx(0.15, abs=0.02)
+    dropout = ViewDropout(p_agentview=0.15, p_wrist=0.15)
+    picks = [dropout.choose() for _ in range(10_000)]
+    assert picks.count("agentview") / 10_000 == pytest.approx(0.15, abs=0.02)
+    assert picks.count("wrist") / 10_000 == pytest.approx(0.15, abs=0.02)
+    assert set(picks) == {"agentview", "wrist", None}  # one camera per sample at most
 
 
 def test_dropout_extremes_and_bad_probability() -> None:
-    image = torch.ones(3, 4, 4)
-    assert all(torch.equal(ViewDropout(0.0)(image), image) for _ in range(100))
-    assert not any(ViewDropout(1.0)(image).any() for _ in range(100))
-    with pytest.raises(ValueError, match="p must be"):
+    assert {ViewDropout(0.0).choose() for _ in range(100)} == {None}
+    assert {ViewDropout(1.0).choose() for _ in range(100)} == {"agentview"}
+    assert {ViewDropout(0.0, 1.0).choose() for _ in range(100)} == {"wrist"}
+    with pytest.raises(ValueError, match="p_agentview must be"):
         ViewDropout(1.5)
+    with pytest.raises(ValueError, match="at most 1"):
+        ViewDropout(0.6, 0.6)
 
 
 # ---------- dataset wrapper ----------
@@ -141,6 +145,30 @@ def test_batches_from_a_real_data_loader_are_augmented(num_workers: int) -> None
     assert len(batches) == 2
     assert not any(batch[AGENTVIEW].any() for batch in batches)  # p=1: every image is hidden
     assert torch.equal(batches[0][WRIST][0], plain[0][WRIST])
+
+
+def test_wrist_dropout_hides_one_camera_and_never_both() -> None:
+    torch.manual_seed(0)
+    plain = FakeDataset(length=400)
+    wrapped = AgentviewAugmentedDataset(
+        plain, replace(CFG, view_dropout_p=0.3, wrist_dropout_p=0.3)
+    )
+    hidden = {"agentview": 0, "wrist": 0}
+    for index in range(len(plain)):
+        item = wrapped[index]
+        agentview_black, wrist_black = not item[AGENTVIEW].any(), not item[WRIST].any()
+        assert not (agentview_black and wrist_black)
+        hidden["agentview"] += agentview_black
+        hidden["wrist"] += wrist_black
+        if not wrist_black:  # a visible wrist view is never changed
+            assert torch.equal(item[WRIST], plain[index][WRIST])
+    assert 70 < hidden["agentview"] < 170 and 70 < hidden["wrist"] < 170  # about 120 each
+
+
+def test_wrist_dropout_off_never_touches_the_wrist() -> None:
+    plain = FakeDataset()
+    wrapped = AgentviewAugmentedDataset(plain, replace(CFG, view_dropout_p=1.0))
+    assert all(torch.equal(wrapped[i][WRIST], plain[i][WRIST]) for i in range(len(plain)))
 
 
 def test_wrapper_forwards_other_attributes() -> None:

@@ -6,6 +6,7 @@
 # Usage (any conda env, any folder; the script picks the right env itself):
 #   bash scripts/probe.sh start      # run both steps in the background
 #   bash scripts/probe.sh start 1    # only step 1 (or 2)
+#   bash scripts/probe.sh start --parallel   # Run A and Run B at the same time, about 1.6x faster
 #   bash scripts/probe.sh status     # what is done, what is running
 #   bash scripts/probe.sh results    # compare what is finished so far
 #   bash scripts/probe.sh stop       # stop; `start` later skips finished evaluations
@@ -17,10 +18,11 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 die() { echo "probe.sh: $*" >&2; exit 1; }
 
 action="${1:-help}"; shift || true
-step=all root=outputs/probe quick=false
+step=all root=outputs/probe quick=false parallel=false
 for arg in "$@"; do
   case "${arg}" in
     1 | 2) step="${arg}" ;;
+    --parallel) parallel=true ;;
     --quick) quick=true; root=outputs/smoke/probe ;;
     *) die "unknown argument: ${arg}" ;;
   esac
@@ -61,22 +63,31 @@ evaluate() {  # RUN NAME FIRST_ID LAST_ID [extra flag]
   fi
 }
 
+step_1() {  # RUN
+  evaluate "$1" black_agentview 608 983 --blackout=agentview
+  evaluate "$1" black_wrist 608 983 --blackout=wrist
+}
+
+step_2() {  # RUN
+  evaluate "$1" light 2110 2401
+  evaluate "$1" textures 0 257
+  evaluate "$1" robot_start 258 607
+  evaluate "$1" layout 1725 2109
+}
+
 run_all() {
-  local run
-  if [[ "${step}" != 2 ]]; then
-    for run in run_a run_b; do
-      evaluate "${run}" black_agentview 608 983 --blackout=agentview
-      evaluate "${run}" black_wrist 608 983 --blackout=wrist
-    done
-  fi
-  if [[ "${step}" != 1 ]]; then
-    for run in run_a run_b; do
-      evaluate "${run}" light 2110 2401
-      evaluate "${run}" textures 0 257
-      evaluate "${run}" robot_start 258 607
-      evaluate "${run}" layout 1725 2109
-    done
-  fi
+  local number
+  for number in 1 2; do
+    [[ "${step}" == all || "${step}" == "${number}" ]] || continue
+    if [[ "${parallel}" == true ]]; then
+      "step_${number}" run_a &
+      "step_${number}" run_b &
+      wait
+    else
+      "step_${number}" run_a
+      "step_${number}" run_b
+    fi
+  done
   echo "FINISHED $(date '+%F %T'). Next: bash scripts/probe.sh results"
 }
 
@@ -111,6 +122,12 @@ case "${action}" in
     for run in run_a run_b; do
       [[ -d "outputs/train/${run}/checkpoints/last/pretrained_model" ]] || die "no checkpoint of ${run}"
     done
+    if [[ "${parallel}" == true ]]; then
+      # Memory is the limit, not the GPU: measured about 4.5 GB of RAM per evaluation.
+      free_gb="$(free -g | awk '/^Mem:/ {print $7}')"
+      (( free_gb >= ${MIN_RAM_GB:-12} )) ||
+        die "only ${free_gb} GB of RAM available, --parallel needs ${MIN_RAM_GB:-12}. Close the browser, or leave out --parallel"
+    fi
     mkdir -p "${root}/logs"
     # setsid: a process group of its own, so it survives the terminal and `stop` ends all of it
     setsid nohup bash scripts/probe.sh _run "$@" >> "${log}" 2>&1 < /dev/null &
@@ -129,5 +146,5 @@ case "${action}" in
     echo "Stopped."
     ;;
   results) show_results ;;
-  *) sed -n '2,14p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' ;;
+  *) sed -n '2,15p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' ;;
 esac

@@ -18,6 +18,7 @@ from vla_robust.config import RunConfig, load_episode_list, load_run_config
 REPO_ROOT = Path(__file__).parents[1]
 RUN_A = REPO_ROOT / "configs" / "runs" / "run_a_baseline.yaml"
 RUN_B = REPO_ROOT / "configs" / "runs" / "run_b_augment.yaml"
+RUN_C = REPO_ROOT / "configs" / "runs" / "run_c_both_dropout.yaml"
 
 VALID: dict[str, Any] = {
     "name": "test_run",
@@ -113,6 +114,8 @@ def test_file_without_keys_is_rejected(tmp_path: Path) -> None:
         ("crop_scale", 0.8, r"crop_scale must be \[smallest, largest\]"),
         ("crop_scale", [1.0, 0.8], r"crop_scale must be \[smallest, largest\]"),
         ("rotation", 5, "unknown keys.*rotation"),
+        ("wrist_dropout_p", 15, "wrist_dropout_p must be between 0.0 and 1.0"),
+        ("wrist_dropout_p", 0.9, r"view_dropout_p \+ wrist_dropout_p must be at most 1"),
     ],
 )
 def test_bad_augment_values_fail(tmp_path: Path, key: str, value: object, message: str) -> None:
@@ -127,6 +130,15 @@ def test_runs_a_and_b_differ_only_in_name_and_augment() -> None:
     assert run_b.augment is not None
     assert run_b.augment.enabled
     assert replace(run_b, name=run_a.name, augment=None) == run_a
+
+
+def test_runs_b_and_c_differ_only_in_name_and_wrist_dropout() -> None:
+    run_b, run_c = load_run_config(RUN_B), load_run_config(RUN_C)
+    assert run_b.augment is not None and run_c.augment is not None
+    assert run_b.augment.wrist_dropout_p == 0.0  # left out of Run B's file: what it trained with
+    assert run_c.augment.wrist_dropout_p == 0.15
+    same_augment = replace(run_c.augment, wrist_dropout_p=0.0)
+    assert replace(run_c, name=run_b.name, augment=same_augment) == run_b
 
 
 # ---------- episode list ----------
