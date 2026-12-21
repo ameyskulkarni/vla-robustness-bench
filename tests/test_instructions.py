@@ -18,6 +18,22 @@ def test_code_is_removed(code: str) -> None:
     assert strip_view_code(f"{CLEAN} view {code} initstate 0") == CLEAN
 
 
+@pytest.mark.parametrize(
+    "code",
+    [
+        "view 0 0 100 0 0 initstate 500",
+        "view 0 0 100 0 0 initstate 0 noise 50",
+        "table 1",
+        "tb 6",
+        "light 5",
+        "add 10",
+        "level5 sample4",
+    ],
+)
+def test_codes_of_other_categories_are_removed(code: str) -> None:
+    assert strip_view_code(f"{CLEAN} {code}") == CLEAN
+
+
 @pytest.mark.parametrize("text", [CLEAN, "move the view 3 box", "view the plate"])
 def test_other_text_is_unchanged(text: str) -> None:
     assert strip_view_code(text) == text

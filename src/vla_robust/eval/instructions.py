@@ -1,4 +1,4 @@
-"""Give the policy clean instructions on LIBERO-Plus camera variants.
+"""Give the policy clean instructions on LIBERO-Plus variants.
 
 LIBERO-Plus builds a camera variant's instruction from its file name, so the perturbation code ends
 up in the sentence the policy reads:
@@ -8,6 +8,9 @@ up in the sentence the policy reads:
 That breaks the "change one thing at a time" idea: the camera moves *and* the text turns strange. In
 a check on 63 variants with the public checkpoint (2026-12-19), success was 18/63 with the code and
 32/63 without it. Our evaluations remove it, so the camera score measures only the camera.
+
+The other categories leak codes in the same way ("... on the plate light 5"), so those are removed
+too. The "Language Instructions" category is the exception: there the changed sentence is the test.
 
 Consequence: our camera scores can't be compared directly with scores measured on the unmodified
 instructions.
@@ -20,12 +23,19 @@ import re
 from pathlib import Path
 from typing import Any
 
-# " view <5 numbers> initstate <number>" at the end of the sentence
-_VIEW_CODE = re.compile(r" view(?: -?\d+){5} initstate \d+$")
+# The code at the end of the sentence, one alternative per LIBERO-Plus naming scheme
+_VIEW_CODE = re.compile(
+    r" (?:"
+    r"view(?: -?\d+){5} initstate \d+(?: noise \d+)?"  # camera, robot start state, sensor noise
+    r"|(?:table|tb) \d+"  # background textures
+    r"|light \d+"  # light conditions
+    r"|add \d+|level\d+ sample\d+"  # objects layout
+    r")$"
+)
 
 
 def strip_view_code(instruction: str) -> str:
-    """Remove the camera code from an instruction; other instructions are returned unchanged."""
+    """Remove the variant code from an instruction; other instructions are returned unchanged."""
     return _VIEW_CODE.sub("", instruction)
 
 
@@ -47,7 +57,7 @@ def install_clean_instructions() -> None:
 
 
 def count_view_codes(eval_dir: Path) -> int:
-    """Count the evaluated tasks whose instruction still contained a camera code.
+    """Count the evaluated tasks whose instruction still contained a variant code.
 
     Reads ``task_descriptions.json``, where lerobot-eval records the sentence each policy really
     received, so this checks what happened and not what was configured.
