@@ -14,11 +14,12 @@
 #   bash scripts/occlusion.sh stop       # stop; `start` later continues where it stopped
 #
 # Two lanes share the work. Lane 1 trains Run D, then tests; lane 2 tests from the start. A lane
-# starts a test only while at least MIN_RAM_GB (default 8) of RAM is free, otherwise it waits; so
+# starts a test only while at least MIN_RAM_GB (default 6) of RAM is free, otherwise it waits; so
 # with a browser open it may run one thing at a time, and it never starves the training of memory.
 #
-# Add --quick to try the whole pipeline in about 15 min: 20 training steps, 1 task x 1 episode per
-# test, in outputs/smoke/occlusion/. Its scores mean nothing; it only shows that every step works.
+# Add --quick to try the whole pipeline: 20 training steps, one task (20 episodes) per test, in
+# outputs/smoke/occlusion/; about 2 min per test. Its scores mean nothing; it only shows that every
+# step works.
 
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -52,10 +53,15 @@ logs="${root}/logs"
 log="${logs}/overview.log"
 pid_file="${logs}/pid"
 claims="${logs}/claims"         # one folder per test a lane has taken, so no test runs twice
+starting="${logs}/starting"     # exists while a lane is starting a test (see run_test)
 train_state="${logs}/train_state"  # running | done | failed
 is_running() { [[ -f "${pid_file}" ]] && pgrep -g "$(cat "${pid_file}")" -f occlusion.sh > /dev/null; }
 now() { date '+%F %T'; }
-checkpoint() { echo "${train_root}/$1/checkpoints/last/pretrained_model"; }
+checkpoint() {  # Runs A-C are always the real ones; Run D lives under train_root (a smoke folder in --quick)
+  local root=outputs/train
+  [[ "$1" != run_d ]] || root="${train_root}"
+  echo "${root}/$1/checkpoints/last/pretrained_model"
+}
 
 # ---------- training Run D ----------
 
@@ -122,23 +128,51 @@ TESTS+=("run_d standard clean")
 for condition in "${CONDITIONS[@]}"; do TESTS+=("run_d occlusion ${condition}"); done
 TESTS+=("run_d standard camera" "run_d blackout wrist" "run_d blackout agentview")
 
-wait_for_ram() {  # a test needs about 5 GB; wait while less than MIN_RAM_GB is free
-  local free_gb waited=false
-  while free_gb="$(free -g | awk '/^Mem:/ {print $7}')" && (( free_gb < ${MIN_RAM_GB:-8} )); do
-    [[ "${waited}" == true ]] || echo "wait   $1: only ${free_gb} GB of RAM free  $(now)"
+# Measured on this machine (32 GB, with a browser and an IDE open, about 8.4 GB free when idle):
+# training takes about 4.6 GB, a clean evaluation about 3.5 GB, and swap is already full. With
+# the default 6 GB, nothing starts next to the training or next to another test, so only one
+# thing runs at a time; on a machine with more free RAM, two tests run side by side.
+wait_for_ram() {
+  local free_mb waited=false
+  while free_mb="$(free -m | awk '/^Mem:/ {print $7}')" && (( free_mb < ${MIN_RAM_GB:-6} * 1024 )); do
+    [[ "${waited}" == true ]] || echo "wait   $1: only $((free_mb / 1024)) GB of RAM free  $(now)"
     waited=true
     sleep 60
   done
 }
 
 run_test() {  # RUN KIND NAME
-  local run="$1" kind="$2" name="$3" out label="$1/$2/$3" status=0
+  local run="$1" kind="$2" name="$3" out label="$1/$2/$3" status=0 pid i
   out="$(out_dir "${run}" "${kind}" "${name}")"
   [[ ! -d "${out}" ]] || mv "${out}" "${out}_interrupted_$(date +%Y%m%d_%H%M%S)"
   mkdir -p "$(dirname "${out}")"
-  local logfile="${logs}/${run}_${kind}_${name}.log"
+  # Only one lane at a time may check the free RAM and start a test. It keeps that turn for
+  # SETTLE seconds, until the new test has loaded, so the other lane sees the RAM it really uses.
+  until mkdir "${starting}" 2> /dev/null; do sleep 5; done
   wait_for_ram "${label}"
   echo "start  ${label}  $(now)"
+  launch_test "${run}" "${kind}" "${name}" "${out}" &
+  pid=$!
+  for (( i = 0; i < ${SETTLE:-120}; i++ )); do kill -0 "${pid}" 2> /dev/null || break; sleep 1; done
+  rmdir "${starting}"
+  wait "${pid}" || status=$?
+  if (( status != 0 )) || [[ ! -f "${out}/eval_info.json" ]]; then
+    echo "FAILED ${label}: see ${logs}/${run}_${kind}_${name}.log"
+    return
+  fi
+  if [[ "${kind}" == occlusion ]] && ! "${conda}" run -n vla python -m vla_robust.analysis.occlusion \
+      check "${out}" >> "${logs}/${run}_${kind}_${name}.log" 2>&1; then
+    # Renamed, so that a restart doesn't count it as done.
+    mv "${out}" "${out}_failed_check_$(date +%Y%m%d_%H%M%S)"
+    echo "FAILED ${label}: not every episode had its square; see ${logs}/${run}_${kind}_${name}.log"
+    return
+  fi
+  echo "done   ${label}  $(now)"
+}
+
+launch_test() {  # RUN KIND NAME OUT: run one evaluation; its exit status is the test's
+  local run="$1" kind="$2" name="$3" out="$4" status=0
+  local logfile="${logs}/${run}_${kind}_${name}.log"
   case "${kind}" in
     occlusion)
       "${conda}" run -n vla --no-capture-output bash scripts/eval.sh --policy "$(checkpoint "${run}")" \
@@ -174,18 +208,7 @@ run_test() {  # RUN KIND NAME
         --blackout="${name}" < /dev/null > "${logfile}" 2>&1 || status=$?
       ;;
   esac
-  if (( status != 0 )) || [[ ! -f "${out}/eval_info.json" ]]; then
-    echo "FAILED ${label}: see ${logfile}"
-    return
-  fi
-  if [[ "${kind}" == occlusion ]] && ! "${conda}" run -n vla python -m vla_robust.analysis.occlusion \
-      check "${out}" >> "${logfile}" 2>&1; then
-    # Renamed, so that a restart doesn't count it as done.
-    mv "${out}" "${out}_failed_check_$(date +%Y%m%d_%H%M%S)"
-    echo "FAILED ${label}: not every episode had its square; see ${logfile}"
-    return
-  fi
-  echo "done   ${label}  $(now)"
+  return "${status}"
 }
 
 work() {  # LANE: take the next test that is not done and not taken, until none is left
@@ -208,7 +231,7 @@ work() {  # LANE: take the next test that is not done and not taken, until none 
 }
 
 run_all() {
-  rm -rf "${claims}"
+  rm -rf "${claims}" "${starting}"
   mkdir -p "${claims}"
   echo running > "${train_state}"
   echo "start  $(now); free RAM $(free -g | awk '/^Mem:/ {print $7}') GB"

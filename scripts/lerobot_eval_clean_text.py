@@ -46,10 +46,14 @@ if __name__ == "__main__":
         # Set before LeRobot starts the simulator processes, which inherit the environment.
         out = [arg.partition("=")[2] for arg in sys.argv if arg.startswith("--output_dir=")]
         os.environ[CONDITION_VARIABLE] = occlusion
+        log = None
         if out:
             Path(out[0]).mkdir(parents=True, exist_ok=True)
-            os.environ[LOG_VARIABLE] = str(Path(out[0]) / "occlusions.jsonl")
-        install_occlusion(occlusion, None)  # in case LeRobot runs a simulator in this process
+            log = Path(out[0]) / "occlusions.jsonl"
+            os.environ[LOG_VARIABLE] = str(log)
+        # Also here, for when LeRobot runs the simulator in this process (use_async_envs=false).
+        # Each episode is logged once: only the process that resets an environment writes a line.
+        install_occlusion(occlusion, log)
         print(f"OCCLUSION ON: {occlusion}", flush=True)
 
     from lerobot.scripts.lerobot_eval import main
