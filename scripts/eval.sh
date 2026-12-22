@@ -2,7 +2,8 @@
 # The single evaluation entry point: every model in this project is scored through this script.
 #
 # Usage:
-#   bash scripts/eval.sh --policy PATH --bench clean|camera --out DIR [--limit N] [--dry-run]
+#   bash scripts/eval.sh --policy PATH --bench clean|camera --out DIR [--limit N] [--occlusion C]
+#                        [--dry-run]
 #
 #   --policy   Hugging Face repo id or local checkpoint folder (.../pretrained_model)
 #   --bench    clean:  LIBERO-Spatial, all 10 tasks x 20 episodes.               Run in env `vla`.
@@ -10,6 +11,8 @@
 #                      configs/eval/camera_subset.json, 1 episode each.          Run in env `vla-plus`.
 #   --out      New output folder; the script refuses to reuse one so results never mix.
 #   --limit    Only the first N tasks (clean) or variants (camera). For smoke tests.
+#   --occlusion  Clean only: a square hides part of a camera image, condition C of
+#              src/vla_robust/eval/occlusion.py (e.g. target_medium). Same episodes as clean.
 #   --dry-run  Print the lerobot-eval command and exit without running it.
 #
 # Everything below that affects scores is fixed here, so two runs differ only by --policy.
@@ -35,17 +38,18 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 readonly REPO_ROOT
 readonly SUBSET_FILE="${REPO_ROOT}/configs/eval/camera_subset.json"
 
-usage() { sed -n '2,13p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,16p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 die() { echo "eval.sh: error: $*" >&2; exit 1; }
 
 # ---------- arguments ----------
-policy="" bench="" out="" limit="" dry_run=false
+policy="" bench="" out="" limit="" occlusion="" dry_run=false
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --policy) policy="${2:-}"; shift 2 ;;
     --bench) bench="${2:-}"; shift 2 ;;
     --out) out="${2:-}"; shift 2 ;;
     --limit) limit="${2:-}"; shift 2 ;;
+    --occlusion) occlusion="${2:-}"; shift 2 ;;
     --dry-run) dry_run=true; shift ;;
     -h | --help) usage; exit 0 ;;
     *) usage >&2; die "unknown argument: $1" ;;
@@ -56,6 +60,9 @@ done
 [[ "${bench}" == "clean" || "${bench}" == "camera" ]] || die "--bench must be 'clean' or 'camera'"
 if [[ -n "${limit}" && ! "${limit}" =~ ^[1-9][0-9]*$ ]]; then
   die "--limit must be a positive integer, got '${limit}'"
+fi
+if [[ -n "${occlusion}" && "${bench}" != "clean" ]]; then
+  die "--occlusion works only with --bench clean"
 fi
 if [[ -e "${out}" && -n "$(ls -A "${out}" 2>/dev/null)" ]]; then
   die "${out} already exists and is not empty; choose a new --out"
@@ -88,6 +95,10 @@ if [[ "${bench}" == "clean" ]]; then
   (( n_tasks <= CLEAN_TASKS )) || die "--limit ${n_tasks} exceeds the ${CLEAN_TASKS} clean tasks"
   task_ids="[$(seq -s, 0 $((n_tasks - 1)))]"
   eval_program=(lerobot-eval)
+  if [[ -n "${occlusion}" ]]; then
+    # Our wrapper of lerobot-eval; it checks the condition name itself.
+    eval_program=(python "${REPO_ROOT}/scripts/lerobot_eval_clean_text.py" "--occlusion=${occlusion}")
+  fi
   env_args=(--env.type=libero --env.task=libero_spatial)
   n_episodes="${CLEAN_EPISODES}"
   libero_plus_commit="n/a"
@@ -150,6 +161,7 @@ mkdir -p "${out}"
 {
   echo "date: $(date --iso-8601=seconds)"
   echo "bench: ${bench}"
+  echo "occlusion: ${occlusion:-none}"
   echo "conda_env: ${env_name}"
   echo "repo_commit: $(git -C "${REPO_ROOT}" rev-parse HEAD)$(git -C "${REPO_ROOT}" diff --quiet HEAD || echo ' (uncommitted changes)')"
   echo "lerobot_commit: $(git -C "$(python -c 'import lerobot, pathlib; print(pathlib.Path(lerobot.__file__).parent)')" rev-parse HEAD)"

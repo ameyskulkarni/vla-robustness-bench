@@ -150,9 +150,11 @@ def log_run(cfg: RunConfig, episode_list: EpisodeList) -> None:
     else:
         assert cfg.augment is not None
         logger.info(
-            "Augmentation: on. Agentview changed; hidden in %.0f%% of samples, wrist in %.0f%%",
+            "Augmentation: on. Agentview changed; hidden in %.0f%% of samples, wrist in %.0f%%; "
+            "part of a camera covered in %.0f%%",
             100 * cfg.augment.view_dropout_p,
             100 * cfg.augment.wrist_dropout_p,
+            100 * cfg.augment.occlusion_p,
         )
 
 

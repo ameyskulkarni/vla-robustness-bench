@@ -42,6 +42,10 @@ class AugmentConfig:
         wrist_dropout_p: Probability of replacing the whole wrist image with black instead. Never
             both in one sample, so the two together must be at most 1. Optional in the YAML file,
             because it was added after Runs A and B: left out, it is 0, which is what Run B did.
+        occlusion_p: Probability, for each visible camera separately, of painting one flat
+            random-color rectangle into the image (Run D). Optional; left out, it is 0.
+        occlusion_area: Range of that rectangle's area, as a fraction of the image area.
+            Optional; it matters only when occlusion_p is above 0.
     """
 
     enabled: bool
@@ -58,6 +62,8 @@ class AugmentConfig:
     noise_std: float
     view_dropout_p: float
     wrist_dropout_p: float = 0.0
+    occlusion_p: float = 0.0
+    occlusion_area: tuple[float, float] = (0.02, 0.16)
 
 
 @dataclass(frozen=True)
@@ -116,8 +122,14 @@ _AUGMENT_RANGES = {
     "noise_std": (0.0, 1.0),
     "view_dropout_p": (0.0, 1.0),
 }
-_AUGMENT_OPTIONAL = {"wrist_dropout_p": 0.0}
-_AUGMENT_PAIRS = {"crop_scale": (0.01, 1.0), "crop_ratio": (0.1, 10.0)}
+# Added after Runs A and B. Left out of a YAML file, each takes the value that changes nothing.
+_AUGMENT_OPTIONAL = {"wrist_dropout_p": 0.0, "occlusion_p": 0.0}
+_AUGMENT_PAIRS = {
+    "crop_scale": (0.01, 1.0),
+    "crop_ratio": (0.1, 10.0),
+    "occlusion_area": (0.001, 1.0),
+}
+_AUGMENT_OPTIONAL_PAIRS = {"occlusion_area": (0.02, 0.16)}
 _STR_FIELDS = ("name", "policy_path", "policy_revision", "dataset_repo_id", "dataset_revision")
 
 
@@ -153,7 +165,9 @@ def _parse_augment(raw: object, where: str) -> AugmentConfig:
         # Also catches `augment:` with nothing under it, which would otherwise mean "no
         # augmentation" and quietly train a second baseline.
         raise ValueError(f"{where} must be a block of 'key: value' lines, got {raw!r}")
-    _check_keys(raw, AugmentConfig, where, optional=set(_AUGMENT_OPTIONAL))
+    _check_keys(
+        raw, AugmentConfig, where, optional=set(_AUGMENT_OPTIONAL) | set(_AUGMENT_OPTIONAL_PAIRS)
+    )
     if not isinstance(raw["enabled"], bool):
         raise ValueError(f"{where}.enabled must be true or false, got {raw['enabled']!r}")
 
@@ -164,7 +178,7 @@ def _parse_augment(raw: object, where: str) -> AugmentConfig:
     for key, (low, high) in _AUGMENT_RANGES.items():
         values[key] = _check_number(raw[key], f"{where}.{key}", low, high)
     for key, (low, high) in _AUGMENT_PAIRS.items():
-        pair = raw[key]
+        pair = raw.get(key, list(_AUGMENT_OPTIONAL_PAIRS.get(key, ())))
         if not isinstance(pair, list) or len(pair) != 2:
             raise ValueError(f"{where}.{key} must be [smallest, largest], got {pair!r}")
         first, second = (_check_number(v, f"{where}.{key}", low, high) for v in pair)

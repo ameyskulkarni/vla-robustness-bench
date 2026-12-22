@@ -3,7 +3,7 @@
 
 .DEFAULT_GOAL := help
 .PHONY: help lint format test check-env smoke-eval smoke-train preview train-dry train resume train-ab \
-	eval-dry eval-smoke eval-all results probe-figure failures count-labels gif
+	eval-dry eval-smoke eval-all results probe-figure occlusion-report failures count-labels gif
 
 # Which run `make train` launches: `make train RUN=a`
 RUN ?= a
@@ -87,6 +87,9 @@ results:  ## Table, paired test and figure from the evaluations (TITLE="your fin
 
 probe-figure:  ## Figure of the follow-up tests, with Run C once it has results
 	python scripts/plot_probes.py --out results/figures/probe_success.png
+
+occlusion-report:  ## Occlusion test table and figure (results/occlusion.md), from what has finished
+	python -m vla_robust.analysis.occlusion report
 
 failures:  ## Pick 15 random failures per run to label (results/failure_labels.csv)
 	python scripts/sample_failures.py --runs run_a run_b --n 15 --seed 0 \

@@ -5,7 +5,8 @@ draws them next to each other. Look at it before every augmented run: if the bow
 often outside the picture, the action labels no longer match what the image shows, and the
 augmentation is too strong.
 
-It also checks on real data that the wrist view is unchanged.
+It also checks on real data that the wrist view changes only as the config allows: not at all,
+entirely black (Run C), or covered by one flat rectangle (Run D).
 
 Usage (in the vla env, from the repo root):
     python scripts/preview_augment.py --run configs/runs/run_b_augment.yaml --n 32
@@ -61,6 +62,17 @@ def draw_grid(samples: list[tuple[torch.Tensor, torch.Tensor, torch.Tensor]]) ->
     return fig
 
 
+def only_a_flat_rectangle_changed(before: torch.Tensor, after: torch.Tensor) -> bool:
+    """True if ``after`` equals ``before`` except for one rectangle of a single color (or none)."""
+    changed = (before != after).flatten(0, -3).any(dim=0)  # (H, W)
+    if not changed.any():
+        return True
+    rows, cols = changed.any(dim=1).nonzero(), changed.any(dim=0).nonzero()
+    inside = after[..., rows.min() : rows.max() + 1, cols.min() : cols.max() + 1]
+    first = inside[..., :1, :1]
+    return bool((inside == first).all())
+
+
 def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     args = parse_args(argv)
@@ -90,9 +102,12 @@ def main(argv: list[str] | None = None) -> int:
     samples = []
     for index in torch.randperm(len(plain))[: args.n].tolist():
         before, after = plain[index], augmented[index]
-        # The wrist view is either untouched or, with wrist dropout (Run C), entirely black.
-        if not (torch.equal(before[wrist], after[wrist]) or not after[wrist].any()):
-            logger.error("frame %d: the wrist view changed; it must not", index)
+        # The wrist view is untouched, entirely black (wrist dropout, Run C) or covered by one
+        # flat rectangle (occlusion, Run D). Anything else is a bug.
+        if not (
+            not after[wrist].any() or only_a_flat_rectangle_changed(before[wrist], after[wrist])
+        ):
+            logger.error("frame %d: the wrist view changed in another way; it must not", index)
             return 1
         samples.append((before[camera], after[camera], after[wrist]))
 

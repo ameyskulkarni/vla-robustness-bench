@@ -13,6 +13,7 @@ STYLES = {
     "run_a": ("Run A: baseline", "#257de0", "o"),
     "run_b": ("Run B: augmented", "#f47230", "D"),
     "run_c": ("Run C: + wrist dropout", "#6a4ce2", "^"),
+    "run_d": ("Run D: + occlusion", "#008a17", "v"),
 }
 _SPARE_COLORS = ("#6a4ce2", "#ee7fac", "#008a17")
 
@@ -30,6 +31,19 @@ _PROBE_CAMERAS = {
     ("camera", "overall"): "Both cameras\nvisible",
     ("probe", "black_agentview"): "Scene camera\nblack",
     ("probe", "black_wrist"): "Wrist camera\nblack",
+}
+# Occlusion test (scripts/occlusion.sh). ("clean", "overall") is the same episodes without a square.
+_OCCLUSION_SIZES = {
+    ("clean", "overall"): "None",
+    ("occlusion", "target_small"): "15%",
+    ("occlusion", "target_medium"): "25%",
+    ("occlusion", "target_large"): "35%",
+}
+_OCCLUSION_KINDS = {
+    ("occlusion", "target_medium"): "Gray,\non the bowl",
+    ("occlusion", "random_medium"): "Gray,\nrandom place",
+    ("occlusion", "mosaic_medium"): "Mosaic, on the bowl\n(look not trained)",
+    ("occlusion", "wrist_medium"): "Gray, on the\nwrist camera",
 }
 _PROBE_OTHER = {
     ("probe", "light"): "Lighting",
@@ -89,6 +103,34 @@ def plot_probes(table: pd.DataFrame, title: str) -> Figure:
     other.set_title("Other changes, never trained on", color=_INK, loc="left", fontsize=11)
     figure.suptitle(title, color=_INK, fontsize=13, x=0.01, ha="left")
     handles, labels = cameras.get_legend_handles_labels()
+    figure.legend(handles, labels, loc="outside lower center", ncols=len(runs), frameon=False)
+    return figure
+
+
+def plot_occlusion(table: pd.DataFrame, title: str) -> Figure:
+    """Success rate of every model in the occlusion test, with 95% Wilson intervals.
+
+    Left: a gray square over the bowl to pick up, growing in size (side as % of the image side).
+    Right: squares of 25% side, of different kinds.
+
+    Args:
+        table: Columns run, bench, group, n, success_rate, ci_low, ci_high; bench is "clean" for
+            the clean test and "occlusion" for the occlusion conditions.
+        title: Figure title.
+    """
+    runs = list(dict.fromkeys(table["run"]))
+    figure = Figure(figsize=(11, 4.6), layout="constrained")
+    sizes, kinds = figure.subplots(1, 2, sharey=True, width_ratios=[4, 4])
+    _draw_panel(sizes, table, runs, _OCCLUSION_SIZES, connect=True)
+    _draw_panel(kinds, table, runs, _OCCLUSION_KINDS, connect=False)
+    sizes.set_ylabel("Success rate (%), with 95% interval", color=_INK)
+    sizes.set_ylim(0, 100)
+    sizes.set_title(
+        "Gray square over the bowl, by side length", color=_INK, loc="left", fontsize=11
+    )
+    kinds.set_title("Squares of 25% side, by kind", color=_INK, loc="left", fontsize=11)
+    figure.suptitle(title, color=_INK, fontsize=13, x=0.01, ha="left")
+    handles, labels = sizes.get_legend_handles_labels()
     figure.legend(handles, labels, loc="outside lower center", ncols=len(runs), frameon=False)
     return figure
 

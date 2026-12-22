@@ -19,6 +19,7 @@ REPO_ROOT = Path(__file__).parents[1]
 RUN_A = REPO_ROOT / "configs" / "runs" / "run_a_baseline.yaml"
 RUN_B = REPO_ROOT / "configs" / "runs" / "run_b_augment.yaml"
 RUN_C = REPO_ROOT / "configs" / "runs" / "run_c_both_dropout.yaml"
+RUN_D = REPO_ROOT / "configs" / "runs" / "run_d_occlusion.yaml"
 
 VALID: dict[str, Any] = {
     "name": "test_run",
@@ -116,6 +117,9 @@ def test_file_without_keys_is_rejected(tmp_path: Path) -> None:
         ("rotation", 5, "unknown keys.*rotation"),
         ("wrist_dropout_p", 15, "wrist_dropout_p must be between 0.0 and 1.0"),
         ("wrist_dropout_p", 0.9, r"view_dropout_p \+ wrist_dropout_p must be at most 1"),
+        ("occlusion_p", 25, "occlusion_p must be between 0.0 and 1.0"),
+        ("occlusion_area", [0.16, 0.02], r"occlusion_area must be \[smallest, largest\]"),
+        ("occlusion_area", [0.0, 0.1], "occlusion_area must be between"),
     ],
 )
 def test_bad_augment_values_fail(tmp_path: Path, key: str, value: object, message: str) -> None:
@@ -139,6 +143,15 @@ def test_runs_b_and_c_differ_only_in_name_and_wrist_dropout() -> None:
     assert run_c.augment.wrist_dropout_p == 0.15
     same_augment = replace(run_c.augment, wrist_dropout_p=0.0)
     assert replace(run_c, name=run_b.name, augment=same_augment) == run_b
+
+
+def test_runs_c_and_d_differ_only_in_name_and_occlusion() -> None:
+    run_c, run_d = load_run_config(RUN_C), load_run_config(RUN_D)
+    assert run_c.augment is not None and run_d.augment is not None
+    assert run_c.augment.occlusion_p == 0.0  # left out of Run C's file: what it trained with
+    assert (run_d.augment.occlusion_p, run_d.augment.occlusion_area) == (0.25, (0.02, 0.16))
+    same_augment = replace(run_d.augment, occlusion_p=0.0)
+    assert replace(run_d, name=run_c.name, augment=same_augment) == run_c
 
 
 # ---------- episode list ----------

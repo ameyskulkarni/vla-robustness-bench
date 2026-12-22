@@ -4,10 +4,12 @@ LeRobot's own image transforms apply to every camera. We need to change the agen
 the wrist view alone, so we wrap the dataset: the wrapper asks the real dataset for a sample,
 changes the agentview image, and passes everything else through. The one exception is view
 dropout: with ``wrist_dropout_p`` above 0 (Run C) it may also hide the wrist image, never both.
+With ``occlusion_p`` above 0 (Run D) a random rectangle may also cover part of either image.
 
     data loader -> AgentviewAugmentedDataset -> LeRobotDataset -> video files
                    (changes the agentview,
-                    sometimes hides one camera)
+                    sometimes hides one camera,
+                    sometimes covers part of one)
 
 This runs inside the data-loader worker processes, on the CPU, so the GPU doesn't wait for it as
 long as the workers keep up (``data_s`` in the training log stays near 0).
@@ -20,6 +22,7 @@ from typing import Any
 import torch
 
 from vla_robust.augment.camera import CameraAugment
+from vla_robust.augment.occlusion import RandomOcclusion
 from vla_robust.augment.view_dropout import ViewDropout
 from vla_robust.config import AugmentConfig
 
@@ -45,6 +48,7 @@ class AgentviewAugmentedDataset(torch.utils.data.Dataset[dict[str, Any]]):
         self._cfg = cfg
         self._camera = CameraAugment(cfg, image_size=(height, width))
         self._dropout = ViewDropout(cfg.view_dropout_p, cfg.wrist_dropout_p)
+        self._occlusion = RandomOcclusion(cfg.occlusion_p, cfg.occlusion_area)
         # The other camera of the dataset is the wrist view. Only needed if it can be hidden.
         others = [key for key in camera_keys if key != cfg.camera_key]
         if cfg.wrist_dropout_p > 0 and len(others) != 1:
@@ -88,6 +92,11 @@ class AgentviewAugmentedDataset(torch.utils.data.Dataset[dict[str, Any]]):
         elif hidden == "wrist":
             assert self._wrist_key is not None  # guaranteed by __init__
             item[self._wrist_key] = torch.zeros_like(item[self._wrist_key])
+        # Last, so that the warp doesn't bend the rectangle: a real obstacle stays a sharp shape.
+        # A black camera stays black. Nothing is drawn while occlusion_p is 0 (Runs B and C).
+        for camera, name in ((key, "agentview"), (self._wrist_key, "wrist")):
+            if camera is not None and hidden != name:
+                item[camera] = self._occlusion(item[camera])
         return item
 
     def _augment_image(self, image: torch.Tensor) -> torch.Tensor:

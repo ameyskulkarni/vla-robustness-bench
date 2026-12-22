@@ -1,7 +1,8 @@
 # Occlusion experiment plan
 
 A plan for testing, and then improving, how the policy copes with parts of the scene being hidden.
-Nothing here is built yet.
+Steps 1 and 2 are built and run by `scripts/occlusion.sh`; see "What was built" at the end.
+Step 3 and the visibility analysis are not built.
 
 ## Questions
 
@@ -100,3 +101,54 @@ occlusion, and a link from failures to a cause.
    worth training.
 2. Run D, judged mainly on the held-out 3D occluder.
 3. Memory-based policies are out of scope for this project.
+
+## What was built (2026-12-22)
+
+One command runs Steps 1 and 2 and writes the results:
+
+```bash
+bash scripts/occlusion.sh start     # about 10-12 h, in the background
+bash scripts/occlusion.sh status
+bash scripts/occlusion.sh results   # results/occlusion.md and results/figures/occlusion_success.png
+```
+
+**The test** (`src/vla_robust/eval/occlusion.py`). A square is drawn into one camera image, inside
+the simulator process, on the 200 clean episodes of `bash scripts/eval.sh --bench clean`. It is
+placed once per episode, after the scene settles, and then stays put, like a real obstacle.
+Its place and look depend only on the task and start state, never on the model, so every
+comparison is paired, including the one with the clean test (the same episodes without a square).
+
+| Condition | Camera | Where | Side of the square | Look |
+| --- | --- | --- | --- | --- |
+| `target_small` | scene | on the target bowl | 15% of the image side | gray |
+| `target_medium` | scene | on the target bowl | 25% | gray |
+| `target_large` | scene | on the target bowl | 35% | gray |
+| `random_medium` | scene | random | 25% | gray |
+| `mosaic_medium` | scene | on the target bowl | 25% | colored tiles, never used in training |
+| `wrist_medium` | wrist | random | 25% | gray |
+
+"On the target bowl" projects the bowl's 3D position into the image with the camera's parameters.
+Checked on the start frames of all 10 tasks: the 25% and 35% squares hide all of the bowl, the
+15% square 62-96% of it (83% on average).
+
+**Run D** (`configs/runs/run_d_occlusion.yaml`): Run C, plus one flat random-color rectangle over
+part of each visible camera image in 25% of training samples, covering 2-16% of the image
+(`src/vla_robust/augment/occlusion.py`).
+
+**Also run for Run D:** the clean test, the camera test and both camera blackouts, to check that it
+keeps what Runs B and C gained.
+
+**Not built:** the 3D occluder (Step 3), the visibility analysis and a second training seed.
+The mosaic condition is the only test on an occluder look Run D has not trained on.
+
+### Predictions, written before any result
+
+1. A square on the bowl hurts more than one at a random place, for every model.
+2. Run A, which has only ever seen full scene images, loses at least 15 points with the 25% square
+   on the bowl. Runs B and C lose less, because they learned to act from the wrist camera alone
+   (Run B kept 91.8% with the scene camera black).
+3. The wrist square hurts Run B more than Run C, because Run B depends on its wrist camera.
+4. Run D beats Run C on the wrist square and the small scene square, and ties on the others.
+   Its clean success stays within about 2 points of Run C's.
+5. Every model loses more with the mosaic than with the gray square of the same size; the gap is
+   largest for Run D, which only trained on flat colors.
