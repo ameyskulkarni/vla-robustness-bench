@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from vla_robust.analysis.plots import STYLES, plot_success
+from vla_robust.analysis.plots import STYLES, plot_probes, plot_success
 
 
 def fake_summary(runs: list[str]) -> pd.DataFrame:
@@ -43,3 +43,17 @@ def test_color_belongs_to_the_model_not_its_position() -> None:
     alone = plot_success(fake_summary(["run_b"]), "").axes[1].containers[0].lines[0]
     together = plot_success(fake_summary(["run_a", "run_b"]), "").axes[1].containers[1].lines[0]
     assert alone.get_color() == together.get_color() == STYLES["run_b"][1]
+
+
+def test_probe_figure_has_both_panels_and_skips_missing_tests() -> None:
+    rows = [
+        {"run": run, "bench": bench, "group": group, "n": 10, "success_rate": 0.5}
+        | {"ci_low": 0.2, "ci_high": 0.8}
+        for run in ("run_a", "run_c")
+        for bench, group in [("camera", "overall"), ("probe", "black_wrist"), ("probe", "light")]
+    ]
+    figure = plot_probes(pd.DataFrame(rows), "")
+    cameras, other = figure.axes
+    assert len(cameras.containers) == len(other.containers) == 2
+    assert len(cameras.containers[0].lines[0].get_xdata()) == 2  # scene camera black: no result
+    assert cameras.containers[1].lines[0].get_color() == STYLES["run_c"][1]

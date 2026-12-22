@@ -12,6 +12,7 @@ STYLES = {
     "public": ("Public checkpoint", "#00b894", "s"),
     "run_a": ("Run A: baseline", "#257de0", "o"),
     "run_b": ("Run B: augmented", "#f47230", "D"),
+    "run_c": ("Run C: + wrist dropout", "#6a4ce2", "^"),
 }
 _SPARE_COLORS = ("#6a4ce2", "#ee7fac", "#008a17")
 
@@ -24,6 +25,18 @@ _OVERVIEW = {
     ("camera", "shift_farther"): "Moves\nfarther away",
 }
 _LEVELS = {("camera", f"level_{i}"): str(i) for i in range(1, 6)}
+# Follow-up tests (scripts/probe.sh). ("camera", "overall") is the normal camera test.
+_PROBE_CAMERAS = {
+    ("camera", "overall"): "Both cameras\nvisible",
+    ("probe", "black_agentview"): "Scene camera\nblack",
+    ("probe", "black_wrist"): "Wrist camera\nblack",
+}
+_PROBE_OTHER = {
+    ("probe", "light"): "Lighting",
+    ("probe", "textures"): "Table\ntextures",
+    ("probe", "layout"): "Object\nlayout",
+    ("probe", "robot_start"): "Robot start\npose",
+}
 
 _INK, _MUTED, _GRID = "#191919", "#666666", "#e6e6e6"
 
@@ -50,6 +63,32 @@ def plot_success(table: pd.DataFrame, title: str) -> Figure:
     levels.set_xlabel("LIBERO-Plus difficulty level (camera shifts)", color=_INK)
     figure.suptitle(title, color=_INK, fontsize=13, x=0.01, ha="left")
     handles, labels = overview.get_legend_handles_labels()
+    figure.legend(handles, labels, loc="outside lower center", ncols=len(runs), frameon=False)
+    return figure
+
+
+def plot_probes(table: pd.DataFrame, title: str) -> Figure:
+    """Success rate of every model in the follow-up tests, with 95% Wilson intervals.
+
+    Left: the camera test with one camera replaced by black, which shows the camera each model
+    relies on. Right: other kinds of change that no model was trained on.
+
+    Args:
+        table: Columns run, bench, group, n, success_rate, ci_low, ci_high; bench is "camera"
+            for the normal camera test and "probe" for the follow-up tests.
+        title: Figure title.
+    """
+    runs = list(dict.fromkeys(table["run"]))
+    figure = Figure(figsize=(11, 4.6), layout="constrained")
+    cameras, other = figure.subplots(1, 2, sharey=True, width_ratios=[3, 4])
+    _draw_panel(cameras, table, runs, _PROBE_CAMERAS, connect=False)
+    _draw_panel(other, table, runs, _PROBE_OTHER, connect=False)
+    cameras.set_ylabel("Success rate (%), with 95% interval", color=_INK)
+    cameras.set_ylim(0, 100)
+    cameras.set_title("Camera-shift scenes, one camera hidden", color=_INK, loc="left", fontsize=11)
+    other.set_title("Other changes, never trained on", color=_INK, loc="left", fontsize=11)
+    figure.suptitle(title, color=_INK, fontsize=13, x=0.01, ha="left")
+    handles, labels = cameras.get_legend_handles_labels()
     figure.legend(handles, labels, loc="outside lower center", ncols=len(runs), frameon=False)
     return figure
 
